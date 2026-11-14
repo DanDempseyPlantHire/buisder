@@ -1,0 +1,1 @@
+Deas Jobs v25.22: restores the public homepage only to the original dark navy colour scheme, keeping the circular logo free of its surrounding box. Replace public/index.html in your repository, commit and push via GitHub Desktop. Login, Contact and signed-in theme settings are unchanged.
