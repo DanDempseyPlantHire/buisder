@@ -1131,6 +1131,33 @@
     html:has(#content .auth-brand) :is(input,select,textarea){background:#FFFFFF!important;color:#14243C!important;border-color:#A8BEDA!important}
     html:has(#content .auth-brand) .btn-outline{color:#174B9F!important;border-color:#94ADD0!important}
     html:has(#content .auth-brand) .security-note{background:#EAF2FD!important;color:#25456E!important}
+
+    /* v25.24 — employer safe-area/header and readable first-screen positioning.
+       The app owns the notch inset; sticky headers must not apply it twice. */
+    @media(max-width:699px){
+      .app.employer-account{
+        padding-top:calc(env(safe-area-inset-top,0px) + 8px)!important;
+      }
+      .app.employer-account .topbar{
+        top:0!important;
+        padding-top:8px!important;
+        padding-bottom:9px!important;
+      }
+      .app.employer-account #content:not(.employer-viewport-content){
+        scroll-padding-top:10px;
+      }
+      .app.employer-account:not(.viewport-fit) #content > :first-child{
+        scroll-margin-top:10px;
+      }
+      .app.employer-account.viewport-fit .topbar{
+        position:relative!important;
+        top:0!important;
+        flex-shrink:0;
+      }
+      .app.employer-account.viewport-fit #content{
+        min-height:0;
+      }
+    }
   </style>
   <script>try{document.documentElement.setAttribute('data-deas-theme',localStorage.getItem('deas-theme')==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-deas-theme','dark')}</script>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
@@ -1779,7 +1806,7 @@ async function loadBootstrap(){
   const validTab = state.mode==="jobseeker"
     ? ["feed","work-experience","applications","profile","settings"].includes(state.tab)
     : state.mode==="employer"
-      ? ["home","employer-analytics","post","applicants","integrations","profile","billing","settings"].includes(state.tab)
+      ? ["home","employer-analytics","post","applicants","profile","billing","settings"].includes(state.tab)
       : ["admin-home","admin-growth","admin-pilot","admin-launch","admin-analytics","admin-commercial","admin-risk","admin-compliance","verifications","admin-users","admin-jobs","admin-reports","settings"].includes(state.tab);
 
   if(!validTab){
@@ -1854,6 +1881,13 @@ async function setTab(tab){
   // The employer's standard Post job tab always starts a regular job listing.
   if(tab === "post" && state.mode === "employer") state.postOpportunityKind = "job";
   state.tab = tab;
+  // Reset inherited scroll positions before switching employer screens on iOS.
+  if(state.mode === "employer"){
+    const main = document.getElementById("content");
+    if(main) main.scrollTop = 0;
+    if(document.scrollingElement) document.scrollingElement.scrollTop = 0;
+    window.scrollTo(0, 0);
+  }
   render();
   if(state.mode === "jobseeker" && ["feed","work-experience"].includes(tab)) {
     try{ await loadBootstrap(); render(); }catch(e){}
@@ -1882,9 +1916,6 @@ async function setTab(tab){
   }
   if(tab==="employer-analytics" && state.mode==="employer"){
     await loadEmployerAnalytics();
-  }
-  if(tab==="integrations" && state.mode==="employer"){
-    await loadIntegrations();
   }
   if(tab==="profile" && (state.mode==="jobseeker" || state.mode==="employer")){
     await loadGrowthMe();
@@ -2228,7 +2259,7 @@ function renderNav(){
   const items = state.mode==="jobseeker"
     ? [["feed","Jobs","jobs"],["work-experience","Work experience","experience"],["applications",`Applied${unreadInterviews ? ` (${unreadInterviews})` : ""}`,"applied"],["profile","Profile","profile"],["notifications","Notifications","notifications"],["settings","Settings","settings"]]
     : state.mode==="employer"
-      ? [["home","Dashboard","dashboard"],["employer-analytics","Analytics","analytics"],["post","Post job","post"],["applicants","Applicants","applicants"],["integrations","API tools","integrations"],["profile","Business","business"],["notifications","Alerts","notifications"],["settings","Settings","settings"]]
+      ? [["home","Dashboard","dashboard"],["employer-analytics","Analytics","analytics"],["post","Post job","post"],["applicants","Applicants","applicants"],["billing","Plans","plans"],["profile","Business","business"],["notifications","Alerts","notifications"],["settings","Settings","settings"]]
       : [["admin-home","Admin","dashboard"],["admin-growth","Growth","growth"],["admin-pilot","Pilot","pilot"],["admin-launch","Launch","launch"],["admin-analytics","Analytics","analytics"],["admin-commercial","Plans","plans"],["admin-risk","Risk","risk"],["admin-compliance","Compliance","compliance"],["admin-reports","Reports","reports"],["verifications","Verify","verify"],["admin-users","Users","users"],["admin-jobs","Jobs","jobs"],["notifications","Notifications","notifications"],["settings","Settings","settings"]];
   nav.style.removeProperty("grid-template-columns");
   nav.style.setProperty("--nav-count", String(items.length));
@@ -2246,6 +2277,7 @@ function render(){
   // Public home lives at /. This page contains only sign-in and the authenticated app.
   document.querySelector(".app")?.classList.toggle("viewport-fit", !!state.user && !needsOnboarding() && ((state.mode==="jobseeker" && ["feed","work-experience"].includes(state.tab)) || (state.mode==="employer" && state.tab==="home")));
   document.querySelector(".app")?.classList.toggle("auth-layout", !state.user);
+  document.querySelector(".app")?.classList.toggle("employer-account", !!state.user && state.mode==="employer");
   const topbar = document.getElementById("topbar");
   const nav = document.getElementById("bottomnav");
   if(state.serviceError){
@@ -5223,7 +5255,6 @@ function updateEditOpportunityForm(){
 function renderEmployer(){
   if(state.tab==="billing") return renderCommercialPlan();
   if(state.tab==="employer-analytics") return renderEmployerAnalytics();
-  if(state.tab==="integrations") return renderIntegrations();
   if(state.tab==="post") return renderPostJob();
   if(state.tab==="applicants") return renderApplicants();
   if(state.tab==="profile") return renderBusinessProfile();
