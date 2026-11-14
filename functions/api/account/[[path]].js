@@ -125,8 +125,15 @@ const route3 = (() => {
       account.password_salt
     );
     if (!passwordOk) return err("Password is incorrect", 401);
-  
-  
+
+    // A Stripe subscription must stop billing before the user record is removed.
+    if (user.role === "employer") {
+      const paid = await env.DB.prepare(
+        "SELECT stripe_subscription_id FROM billing_subscriptions WHERE employer_id=? AND status IN ('active','trialing','past_due','unpaid') LIMIT 1"
+      ).bind(user.id).first();
+      if (paid) return err("Cancel your paid subscription in Settings > Billing and wait until it ends before deleting your account. Contact support if you need help.", 409);
+    }
+
     const keys = [];
   
     if (user.role === "jobseeker") {

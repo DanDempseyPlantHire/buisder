@@ -1779,7 +1779,7 @@ async function loadBootstrap(){
   const validTab = state.mode==="jobseeker"
     ? ["feed","work-experience","applications","profile","settings"].includes(state.tab)
     : state.mode==="employer"
-      ? ["home","employer-analytics","post","applicants","integrations","profile","settings"].includes(state.tab)
+      ? ["home","employer-analytics","post","applicants","integrations","profile","billing","settings"].includes(state.tab)
       : ["admin-home","admin-growth","admin-pilot","admin-launch","admin-analytics","admin-commercial","admin-risk","admin-compliance","verifications","admin-users","admin-jobs","admin-reports","settings"].includes(state.tab);
 
   if(!validTab){
@@ -3036,6 +3036,7 @@ function renderSettings(){
       ${personal ? settingsAction(state.mode === "employer" ? "Edit business profile" : "Edit job profile", "profile", "setTab('profile')") : ""}
       ${settingsAction("Reset password", "lock", "openPasswordResetHelp()", "Secure email reset")}
       ${personal ? settingsAction("Privacy settings", "risk", "openPrivacySettings()") : ""}
+      ${state.mode==="employer" ? settingsAction("Billing & subscriptions", "plans", "setTab('billing')", "Plans, payment methods and invoices") : ""}
     </section>
     <section class="settings-group" aria-label="Appearance">
       <h2>Appearance</h2>
@@ -4102,8 +4103,44 @@ function renderEmployerAnalytics(){
 
 
 function commercialPrice(plan){
-  return plan ? "No charge during initial launch" : "";
+  if(!plan) return 'Not priced';
+  return plan.priceMode==='fixed' && Number.isInteger(Number(plan.monthlyPriceCents)) && Number(plan.monthlyPriceCents)>0
+    ? new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'}).format(Number(plan.monthlyPriceCents)/100)+' / month'
+    : plan.priceMode==='free' ? 'Free' : 'Price not set';
 }
+async function startEmployerCheckout(planCode){
+  try{
+    const result=await api('/api/billing/checkout',{method:'POST',body:{planCode}});
+    if(!result.url || !result.url.startsWith('https://checkout.stripe.com/')) throw new Error('Invalid checkout URL');
+    location.assign(result.url);
+  }catch(e){toast(e.message||'Could not open checkout');}
+}
+async function manageEmployerBilling(){
+  try{
+    const result=await api('/api/billing/portal',{method:'POST',body:{}});
+    if(!result.url || !result.url.startsWith('https://billing.stripe.com/'))throw new Error('Invalid billing portal URL');
+    location.assign(result.url);
+  }catch(e){toast(e.message||'Could not open billing portal');}
+}
+async function fetchBillingStatus(){
+  try{state.billing=await api('/api/billing/status');}catch(e){state.billing={enabled:false,error:e.message};}
+  render();
+}
+async function fetchAdminBilling(){
+  try{state.adminBilling=await api('/api/billing/admin');}catch(e){state.adminBilling={enabled:false,error:e.message};}
+  render();
+}
+async function saveBillingEnabled(){
+  const enabled=!!document.getElementById('adminBillingEnabled')?.checked;
+  if(enabled && !confirm('Enable paid subscriptions? Confirm your Stripe account, terms, pricing, VAT handling and webhook have been tested first.'))return;
+  try{
+    await api('/api/billing/admin',{method:'POST',body:{enabled}});
+    state.adminBilling=await api('/api/billing/admin');
+    toast(enabled?'Subscriptions enabled':'Subscription checkout disabled');
+    await loadAdminCommercial(true);
+  }catch(e){toast(e.message);}
+}
+
 
 function planUsagePercent(value, limit){
   if(Number(limit)<0) return 0;
@@ -4161,6 +4198,8 @@ async function toggleFeaturedJob(jobId, featured){
 }
 
 function renderCommercialPlan(){
+  if(!state.billing && !state.billingLoading){state.billingLoading=true;setTimeout(()=>fetchBillingStatus().finally(()=>{state.billingLoading=false;}),0);}
+  const billing=state.billing || {enabled:false};
   const c = state.commercial;
   if(!c) return `<div class="section-pad"><div class="notice">Employer access information is loading. Refresh if this persists.</div></div>`;
   const a = c.account || {};
@@ -4170,16 +4209,18 @@ function renderCommercialPlan(){
   return `
     <div class="hero">
       <h1>Employer access</h1>
-      <p>Deas Jobs' initial launch is free. Access tiers control job capacity only; there is no checkout, subscription charge or paid featured placement.</p>
+      <p>Choose a plan to manage your job listings and applications.</p>
     </div>
     <div class="section-pad">
-      <div class="notice"><strong>Free-launch mode:</strong> employers are not charged. Any future paid service will be introduced separately with updated terms and pricing before it is enabled.</div>
+      ${!billing.enabled ? `<div class="notice"><strong>Payments not yet enabled.</strong> Existing access continues unchanged.</div>` : `<div class="notice">Secure recurring payments through Stripe. Available payment methods appear at checkout.</div>`}
+      ${billing.canManage ? `<button class="btn btn-outline btn-block" onclick="manageEmployerBilling()">Manage subscription, invoices & payment methods</button>` : ''}
+      ${billing.subscription ? `<div class="small" style="padding:8px">Stripe status: ${safeText(billing.subscription.status||'Unknown')}${billing.subscription.cancelAtPeriodEnd?' · Cancels at period end':''}</div>` : ''}
       <div class="plan-card current">
         <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
           <div>
             <span class="commercial-badge ${a.planCode==='pilot'?'pilot':''}">${a.status==='trial'?'Trial':cap(a.status||'active')}</span>
             <h2 style="margin:8px 0 2px">${a.planName || cap(a.planCode || 'free')}</h2>
-            <div class="plan-price">No charge</div>
+            <div class="plan-price">${commercialPrice(a)}</div>
             <div class="small">${a.planDescription || ''}</div>
           </div>
           <div class="small" style="text-align:right">${commercialEndLabel(a.accessEndsAt)}</div>
@@ -4188,15 +4229,15 @@ function renderCommercialPlan(){
         <div style="margin-top:12px"><strong>${u.featuredJobs || 0} / ${a.featuredJobLimit < 0 ? 'Unlimited' : a.featuredJobLimit} featured jobs</strong><div class="usage-meter"><span style="width:${planUsagePercent(u.featuredJobs,a.featuredJobLimit)}%"></span></div></div>
       </div>
       ${pending ? `<div class="notice"><strong>Access request pending:</strong> ${pending.requestedPlanName}. Deas Jobs admin will review it.</div>` : ''}
-      <div class="title-row"><h2>Available access tiers</h2><span>Free launch</span></div>
+      <div class="title-row"><h2>Available plans</h2><span>Monthly pricing</span></div>
       <div class="plan-grid">
         ${(c.plans || []).filter(p=>p.isPublic || p.code===a.planCode).map(plan=>`
           <div class="plan-card ${plan.code===a.planCode?'current':''}">
             <strong>${plan.name}</strong>
-            <div class="plan-price" style="font-size:19px;margin:6px 0">No charge</div>
+            <div class="plan-price" style="font-size:19px;margin:6px 0">${commercialPrice(plan)}</div>
             <div class="small">${plan.description || ''}</div>
             <div class="chips"><span class="chip">${plan.activeJobLimit < 0 ? 'Unlimited' : plan.activeJobLimit} active jobs</span><span class="chip">${plan.featuredJobLimit < 0 ? 'Unlimited' : plan.featuredJobLimit} featured</span></div>
-            ${plan.code===a.planCode ? `<button class="btn btn-soft btn-block" disabled>Current access</button>` : plan.isPublic ? `<button class="btn btn-dark btn-block" ${pending?'disabled':''} onclick="requestPlan('${plan.code}')">Request ${plan.name}</button>` : ''}
+            ${plan.code===a.planCode ? `<button class="btn btn-soft btn-block" disabled>Current access</button>` : plan.isPublic && billing.enabled && plan.priceMode==='fixed' && Number(plan.monthlyPriceCents)>0 ? `<button class="btn btn-dark btn-block" onclick="startEmployerCheckout('${plan.code}')">Subscribe to ${safeText(plan.name)}</button>` : plan.isPublic && plan.priceMode==='free' ? `<button class="btn btn-dark btn-block" ${pending?'disabled':''} onclick="requestPlan('${plan.code}')">Request ${safeText(plan.name)}</button>` : `<button class="btn btn-soft btn-block" disabled>${billing.enabled?'Not currently available':'Coming soon'}</button>`}
           </div>`).join('')}
       </div>
       <div class="title-row"><h2>Access or referral code</h2><span>Optional</span></div>
@@ -4264,9 +4305,16 @@ function openPlanEditor(code){
   if(!p) return;
   openModal(`
     <h3>Edit ${p.name}</h3>
-    <div class="notice"><strong>Free-launch mode:</strong> pricing is disabled. These tiers control capacity only.</div>
+    <div class="notice">Set monthly price for future checkouts. Existing subscriptions retain their original Stripe price until changed in Stripe.</div>
     <label>Name</label><input id="planEditName" value="${p.name || ''}">
     <label>Description</label><textarea id="planEditDescription">${p.description || ''}</textarea>
+    <label>Pricing</label><select id="planEditPriceMode" onchange="document.getElementById('planEditAmount').disabled=this.value!=='fixed'">
+      <option value="free" ${p.priceMode==='free'?'selected':''}>Free</option>
+      <option value="fixed" ${p.priceMode==='fixed'?'selected':''}>Monthly subscription</option>
+      <option value="unset" ${p.priceMode==='unset'?'selected':''}>Not available</option>
+    </select>
+    <label>Monthly price (€)</label><input id="planEditAmount" type="number" min="0.50" max="1000000" step="0.01" value="${Number(p.monthlyPriceCents||0)/100}" ${p.priceMode==='fixed'?'':'disabled'}>
+    <div class="small">Prices shown in EUR. This changes prices for new checkouts only.</div>
     <div class="two-col"><div><label>Active job limit</label><input id="planEditJobs" type="number" min="1" value="${p.activeJobLimit}"></div><div><label>Featured job limit</label><input id="planEditFeatured" type="number" min="0" value="${p.featuredJobLimit}"></div></div>
     <div class="privacy-toggle"><input id="planEditPublic" type="checkbox" ${p.isPublic?'checked':''}><label for="planEditPublic" style="margin:0">Employers can request this access tier</label></div>
     <button class="btn btn-dark btn-block" onclick="saveCommercialPlan('${p.code}')">Save access tier</button>`);
@@ -4277,8 +4325,8 @@ async function saveCommercialPlan(code){
     await api(`/api/admin/commercial/plans/${code}`, {method:'POST', body:{
       name:document.getElementById('planEditName')?.value,
       description:document.getElementById('planEditDescription')?.value,
-      priceMode:'free',
-      monthlyPriceCents:0,
+      priceMode:document.getElementById('planEditPriceMode')?.value,
+      monthlyPriceCents:Math.round(Number(document.getElementById('planEditAmount')?.value)*100),
       activeJobLimit:Number(document.getElementById('planEditJobs')?.value),
       featuredJobLimit:Number(document.getElementById('planEditFeatured')?.value),
       isPublic:Boolean(document.getElementById('planEditPublic')?.checked)
@@ -4343,6 +4391,8 @@ async function togglePromo(promoId, active){
 }
 
 function renderAdminCommercial(){
+  if(!state.adminBilling && !state.adminBillingLoading){state.adminBillingLoading=true;setTimeout(()=>fetchAdminBilling().finally(()=>{state.adminBillingLoading=false;}),0);}
+  const billing=state.adminBilling||{enabled:false};
   const c = state.adminCommercial;
   if(!c && !state.commercialLoading) setTimeout(()=>loadAdminCommercial(),0);
   if(state.commercialLoading || !c) return `<div class="section-pad"><div class="notice">Loading commercial controls…</div></div>`;
@@ -4351,7 +4401,7 @@ function renderAdminCommercial(){
   return `
     <div class="hero">
       <h1>Employer access controls</h1>
-      <p>Configure free-launch employer access tiers, limits and pilot access. Payment processing is disabled.</p>
+      <p>Manage subscription prices, employer access and checkout activation.</p>
     </div>
     <div class="section-pad">
       <div class="commercial-grid">
@@ -4364,11 +4414,17 @@ function renderAdminCommercial(){
         <div class="commercial-stat"><strong>${s.growthAccounts||0}</strong><span>Growth</span></div>
         <div class="commercial-stat"><strong>${s.proAccounts||0}</strong><span>Pro</span></div>
       </div>
-      <div class="notice"><strong>Free launch:</strong> no employer is charged. Growth/Pro names are capacity tiers only until a future paid release is explicitly enabled.</div>
+      <div class="form-card">
+        <h2>Stripe subscription payments</h2>
+        <div class="small">${billing.hasSecret && billing.hasWebhookSecret ? 'Stripe credentials are configured.' : 'Stripe credentials missing. Add secrets in Cloudflare before enabling.'}</div>
+        <div class="privacy-toggle"><input id="adminBillingEnabled" type="checkbox" ${billing.enabled?'checked':''}><label for="adminBillingEnabled">Enable paid checkout for employers</label></div>
+        <button class="btn btn-dark btn-block" onclick="saveBillingEnabled()">Save billing setting</button>
+        <div class="small">Changes take effect immediately; existing subscribers are not repriced. Disable this to stop new paid checkouts without cancelling existing subscriptions.</div>
+      </div>
 
       <div class="title-row"><h2>Plans</h2><span>Admin configurable</span></div>
       <div class="plan-grid">
-        ${(c.plans||[]).map(p=>`<div class="plan-card"><strong>${p.name}</strong><div class="plan-price" style="font-size:18px">No charge</div><div class="small">${p.description||''}</div><div class="chips"><span class="chip">${p.activeJobLimit} active jobs</span><span class="chip">${p.featuredJobLimit} featured</span><span class="chip">${p.isPublic?'Public request':'Admin only'}</span></div><button class="btn btn-outline btn-block" style="color:var(--ink);border-color:var(--line-light)" onclick="openPlanEditor('${p.code}')">Edit plan</button></div>`).join('')}
+        ${(c.plans||[]).map(p=>`<div class="plan-card"><strong>${p.name}</strong><div class="plan-price" style="font-size:18px">${commercialPrice(p)}</div><div class="small">${p.description||''}</div><div class="chips"><span class="chip">${p.activeJobLimit} active jobs</span><span class="chip">${p.featuredJobLimit} featured</span><span class="chip">${p.isPublic?'Public request':'Admin only'}</span></div><button class="btn btn-outline btn-block" style="color:var(--ink);border-color:var(--line-light)" onclick="openPlanEditor('${p.code}')">Edit plan</button></div>`).join('')}
       </div>
 
       <div class="title-row"><h2>Upgrade requests</h2><span>${(c.requests||[]).filter(r=>r.status==='pending').length} pending</span></div>
@@ -5165,6 +5221,7 @@ function updateEditOpportunityForm(){
 }
 
 function renderEmployer(){
+  if(state.tab==="billing") return renderCommercialPlan();
   if(state.tab==="employer-analytics") return renderEmployerAnalytics();
   if(state.tab==="integrations") return renderIntegrations();
   if(state.tab==="post") return renderPostJob();
@@ -5180,6 +5237,7 @@ function renderEmployer(){
         <button class="btn btn-soft" onclick="startPostOpportunity('work-experience')">Post work experience</button>
         <button class="btn btn-soft" onclick="setTab('applicants')">View applicants</button>
         <button class="btn btn-soft" onclick="setTab('employer-analytics')">View analytics</button>
+        <button class="btn btn-soft" onclick="setTab('billing')">Plans & billing</button>
       </div>
     </div>
     <div class="section-pad">

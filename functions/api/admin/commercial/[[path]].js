@@ -79,7 +79,7 @@ const route1 = (() => {
     if (priceMode === "free") monthlyPriceCents = 0;
     if (priceMode === "fixed") {
       monthlyPriceCents = Number(body.monthlyPriceCents);
-      if (!Number.isInteger(monthlyPriceCents) || monthlyPriceCents < 0) return err("Monthly price must be a valid amount");
+      if (!Number.isInteger(monthlyPriceCents) || monthlyPriceCents < 50 || monthlyPriceCents > 100000000 || params.code === "free") return err("Paid plan must have a valid monthly price of at least €0.50 (Free plan cannot be paid)");
     }
   
     const activeJobLimit = Number(body.activeJobLimit);

@@ -55,6 +55,12 @@ export async function onRequestDelete(context) {
   ).bind(params.userId).first();
   if (!target) return err("User not found", 404);
   if (target.isAdmin) return err("Admin accounts cannot be permanently deleted here", 403);
+  if (target.role === "employer") {
+    const paid = await env.DB.prepare(
+      "SELECT stripe_subscription_id FROM billing_subscriptions WHERE employer_id=? AND status IN ('active','trialing','past_due','unpaid') LIMIT 1"
+    ).bind(target.id).first();
+    if (paid) return err("Cancel the employer's Stripe subscription and wait for it to end before deleting the account", 409);
+  }
 
   const keys = [];
   if (target.role === "jobseeker") {
