@@ -121,14 +121,12 @@ async function checkout(context){
       'billing_address_collection':'auto',
       'allow_promotion_codes':'false'
     };
-    // Stripe Managed Payments is enabled by default for some accounts and
-    // requires an eligible product tax code. Use ordinary Stripe Checkout
-    // for sandbox testing so a tax-code classification is not guessed.
-    // IMPORTANT: This deliberately does not change live billing's tax model.
-    // Live billing requires a separately reviewed tax/Merchant of Record setup.
-    if(text(context.env.STRIPE_SECRET_KEY).startsWith('sk_test_')){
-      v['managed_payments[enabled]']='false';
-    }
+    // Deas Jobs uses standard Stripe Payments (the business is the merchant of record),
+    // in both sandbox and live mode. Managed Payments requires separate product tax-code
+    // classification/eligibility and must not be enabled without explicit review.
+    // This setting does NOT calculate or collect VAT: tax compliance remains the
+    // business's responsibility and needs to be resolved before accepting live payments.
+    v['managed_payments[enabled]']='false';
     v[existing?.id?'customer':'customer_email']=existing?.id||user.email;
     stage='stripe_checkout';
     // A previous failed Stripe response may be cached under an idempotency key.
