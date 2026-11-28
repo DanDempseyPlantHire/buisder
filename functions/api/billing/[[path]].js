@@ -15,8 +15,42 @@ async function stripe(env, path, values=null, idempotencyKey=null) {
   if(idempotencyKey)options.headers['Idempotency-Key']=idempotencyKey;
   const r=await fetch(STRIPE_API+path,options);
   const data=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error(data?.error?.message||'Payment service unavailable');
+  if(!r.ok){
+    // Preserve Stripe's HTTP status and error code for secure server-side diagnostics.
+    // Do not return secret keys, customer identifiers, or raw Stripe payloads to browsers.
+    const e=new Error(String(data?.error?.message||'Stripe request failed').slice(0,400));
+    e.stripeStatus=r.status;
+    e.stripeCode=String(data?.error?.code||data?.error?.type||'unknown').slice(0,80);
+    e.stripeParam=String(data?.error?.param||'').slice(0,80);
+    e.stripeRequestId=r.headers.get('request-id')||null;
+    throw e;
+  }
   return data;
+}
+function checkoutFailure(e,stage){
+  const reference=crypto.randomUUID().slice(0,12);
+  // Log detail only to Cloudflare Functions logs. Never print credential values.
+  const message=String(e?.message||'Unknown error')
+    .replace(/(?:sk|pk)_(?:live|test)_[a-zA-Z0-9]+|whsec_[a-zA-Z0-9]+/g,'[redacted]')
+    .slice(0,400);
+  console.error('Deas Jobs billing checkout failure',JSON.stringify({
+    reference,stage,errorName:String(e?.name||'Error'),message,
+    stripeStatus:e?.stripeStatus||null,stripeCode:e?.stripeCode||null,
+    stripeParam:e?.stripeParam||null,stripeRequestId:e?.stripeRequestId||null
+  }));
+  if(stage==='stripe_checkout'){
+    const status=Number(e?.stripeStatus||0);
+    const reason=status===401?'Stripe rejected the API key. Check your Stripe secret key in Cloudflare.'
+      :status===403?'Stripe declined this account request. Review account access and verification in Stripe.'
+      :status===429?'Stripe is temporarily rate-limiting payments. Try again later.'
+      :status===400?'Stripe rejected the checkout configuration. Check your Stripe API request logs.'
+      :'Stripe checkout could not be created. Check your Stripe API logs.';
+    return respond({error:`${reason} Reference: ${reference}`,code:'stripe_checkout_failed',reference},502);
+  }
+  return respond({
+    error:`Checkout could not start because of a server or database configuration error. Check Cloudflare Functions logs. Reference: ${reference}`,
+    code:'billing_server_error',reference
+  },503);
 }
 async function settings(env){return await env.DB.prepare('SELECT enabled FROM billing_settings WHERE id=1').first();}
 async function currentSubscription(env, employerId){
@@ -48,42 +82,54 @@ async function adminSave(context){
   return respond({ok:true,enabled:body.enabled});
 }
 async function checkout(context){
-  const {user,error}=await requireUser(context,'employer');if(error)return error;
-  if(!user.emailVerified)return err('Verify your email before subscribing',403);
-  const cfg=await settings(context.env);
-  if(!cfg?.enabled)return err('Online payments are not enabled yet',403);
-  if(!context.env.STRIPE_SECRET_KEY || !context.env.STRIPE_WEBHOOK_SECRET)return err('Payments are not configured',503);
-  const body=await context.request.json().catch(()=>null);
-  const code=text(body?.planCode).toLowerCase();
-  if(!/^[a-z0-9_-]{1,40}$/.test(code)||code==='free')return err('Select a paid plan');
-  const plan=await context.env.DB.prepare(`SELECT code,name,description,monthly_price_cents AS amount FROM commercial_plans
-    WHERE code=? AND price_mode='fixed' AND is_public=1`).bind(code).first();
-  if(!plan || !Number.isInteger(plan.amount) || plan.amount<50 || plan.amount>100000000)return err('This paid plan is unavailable');
-  await ensureCommercialAccount(context.env,user.id);
-  const active=await context.env.DB.prepare(`SELECT stripe_subscription_id FROM billing_subscriptions
-    WHERE employer_id=? AND status IN ('active','trialing','past_due','unpaid') LIMIT 1`).bind(user.id).first();
-  if(active)return err('You already have a Stripe subscription. Use Manage billing before purchasing another plan.',409);
-  const existing=await context.env.DB.prepare('SELECT stripe_customer_id AS id FROM billing_customers WHERE employer_id=?').bind(user.id).first();
-  const v={
-    'mode':'subscription','success_url':`${ORIGIN}/login.html?billing=success`,
-    'cancel_url':`${ORIGIN}/login.html?billing=cancelled`,
-    'client_reference_id':user.id,
-    'line_items[0][price_data][currency]':'eur',
-    'line_items[0][price_data][unit_amount]':String(plan.amount),
-    'line_items[0][price_data][recurring][interval]':'month',
-    'line_items[0][price_data][product_data][name]':`Deas Jobs — ${plan.name}`,
-    'line_items[0][quantity]':'1',
-    'metadata[employer_id]':user.id,
-    'metadata[plan_code]':plan.code,
-    'subscription_data[metadata][employer_id]':user.id,
-    'subscription_data[metadata][plan_code]':plan.code,
-    'billing_address_collection':'auto',
-    'allow_promotion_codes':'false'
-  };
-  v[existing?.id?'customer':'customer_email']=existing?.id||user.email;
-  const session=await stripe(context.env,'/checkout/sessions',v,`deas-${user.id}-${code}-${Math.floor(Date.now()/3600000)}`);
-  if(!session.url || !session.url.startsWith('https://checkout.stripe.com/'))return err('Payment provider did not return a checkout page',502);
-  return respond({url:session.url});
+  let stage='authentication';
+  try{
+    const {user,error}=await requireUser(context,'employer');if(error)return error;
+    if(!user.emailVerified)return err('Verify your email before subscribing',403);
+    stage='billing_settings';
+    const cfg=await settings(context.env);
+    if(!cfg?.enabled)return err('Online payments are not enabled yet',403);
+    if(!context.env.STRIPE_SECRET_KEY || !context.env.STRIPE_WEBHOOK_SECRET)return err('Payments are not configured',503);
+    const body=await context.request.json().catch(()=>null);
+    const code=text(body?.planCode).toLowerCase();
+    if(!/^[a-z0-9_-]{1,40}$/.test(code)||code==='free')return err('Select a paid plan');
+    stage='plan_lookup';
+    const plan=await context.env.DB.prepare(`SELECT code,name,description,monthly_price_cents AS amount FROM commercial_plans
+      WHERE code=? AND price_mode='fixed' AND is_public=1`).bind(code).first();
+    if(!plan || !Number.isInteger(plan.amount) || plan.amount<50 || plan.amount>100000000)return err('This paid plan is unavailable');
+    stage='commercial_account';
+    await ensureCommercialAccount(context.env,user.id);
+    stage='existing_subscription';
+    const active=await context.env.DB.prepare(`SELECT stripe_subscription_id FROM billing_subscriptions
+      WHERE employer_id=? AND status IN ('active','trialing','past_due','unpaid') LIMIT 1`).bind(user.id).first();
+    if(active)return err('You already have a Stripe subscription. Use Manage billing before purchasing another plan.',409);
+    stage='billing_customer';
+    const existing=await context.env.DB.prepare('SELECT stripe_customer_id AS id FROM billing_customers WHERE employer_id=?').bind(user.id).first();
+    const v={
+      'mode':'subscription','success_url':`${ORIGIN}/login.html?billing=success`,
+      'cancel_url':`${ORIGIN}/login.html?billing=cancelled`,
+      'client_reference_id':user.id,
+      'line_items[0][price_data][currency]':'eur',
+      'line_items[0][price_data][unit_amount]':String(plan.amount),
+      'line_items[0][price_data][recurring][interval]':'month',
+      'line_items[0][price_data][product_data][name]':`Deas Jobs — ${plan.name}`,
+      'line_items[0][quantity]':'1',
+      'metadata[employer_id]':user.id,
+      'metadata[plan_code]':plan.code,
+      'subscription_data[metadata][employer_id]':user.id,
+      'subscription_data[metadata][plan_code]':plan.code,
+      'billing_address_collection':'auto',
+      'allow_promotion_codes':'false'
+    };
+    v[existing?.id?'customer':'customer_email']=existing?.id||user.email;
+    stage='stripe_checkout';
+    // A previous failed Stripe response may be cached under an idempotency key.
+    // Use a fresh key for each deliberate checkout attempt; the active-subscription
+    // check above still prevents creating a second paid subscription.
+    const session=await stripe(context.env,'/checkout/sessions',v,`deas-checkout-${crypto.randomUUID()}`);
+    if(!session.url || !session.url.startsWith('https://checkout.stripe.com/'))return err('Payment provider did not return a checkout page',502);
+    return respond({url:session.url});
+  }catch(e){return checkoutFailure(e,stage);}
 }
 async function portal(context){
   const {user,error}=await requireUser(context,'employer');if(error)return error;
@@ -170,10 +216,62 @@ async function webhook(context){
     return respond({received:true});
   }catch(e){return err('Webhook processing failed',500);}
 }
+async function diagnostics(context){
+  const {error}=await requireAdmin(context);if(error)return error;
+  const env=context.env;
+  const needed=['billing_settings','billing_customers','billing_subscriptions',
+    'billing_webhook_events','commercial_plans','employer_commercial_accounts'];
+  const result={
+    secretConfigured:!!env.STRIPE_SECRET_KEY,
+    webhookSecretConfigured:!!env.STRIPE_WEBHOOK_SECRET,
+    environment:text(env.STRIPE_SECRET_KEY).startsWith('sk_test_')?'test':
+      text(env.STRIPE_SECRET_KEY).startsWith('sk_live_')?'live':'unknown',
+    database:{ok:false,missingTables:[]},
+    checkoutEnabled:false,
+    silverPlanAvailable:false,
+    stripe:{connected:false,code:null,httpStatus:null}
+  };
+  try{
+    const rows=await env.DB.prepare(`SELECT name FROM sqlite_master
+      WHERE type='table' AND name IN ('billing_settings','billing_customers',
+      'billing_subscriptions','billing_webhook_events','commercial_plans',
+      'employer_commercial_accounts')`).all();
+    const found=new Set((rows.results||[]).map(r=>r.name));
+    result.database.missingTables=needed.filter(n=>!found.has(n));
+    result.database.ok=result.database.missingTables.length===0;
+    if(result.database.ok){
+      const config=await settings(env);
+      result.checkoutEnabled=!!config?.enabled;
+      const plan=await env.DB.prepare(`SELECT code FROM commercial_plans
+        WHERE code='silver' AND price_mode='fixed' AND is_public=1
+          AND monthly_price_cents>0 LIMIT 1`).first();
+      result.silverPlanAvailable=!!plan;
+    }
+  }catch(e){
+    console.error('Billing diagnostics database check failed',String(e?.message||e).slice(0,300));
+    result.database.error='Database check failed; view Cloudflare Functions logs';
+  }
+  if(result.secretConfigured){
+    try{
+      // Read-only Stripe account check; no charges, subscriptions or customer changes.
+      await stripe(env,'/account');
+      result.stripe.connected=true;
+    }catch(e){
+      result.stripe.code=e?.stripeCode||'connection_failed';
+      result.stripe.httpStatus=e?.stripeStatus||null;
+      console.error('Billing diagnostics Stripe check failed',JSON.stringify({
+        code:result.stripe.code,status:result.stripe.httpStatus,
+        requestId:e?.stripeRequestId||null
+      }));
+    }
+  }
+  return respond(result);
+}
 function path(context){const p=context.params?.path;return Array.isArray(p)?p.join('/'):text(p);}
 export async function onRequestGet(context){
   if(path(context)==='status')return status(context);
   if(path(context)==='admin')return adminStatus(context);
+  if(path(context)==='diagnostics')return diagnostics(context);
   return err('Not found',404);
 }
 export async function onRequestPost(context){
