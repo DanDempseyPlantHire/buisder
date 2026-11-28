@@ -1,6 +1,7 @@
 import { json, err, newId, requireUser } from "../../_lib/db.js";
 import { recordAnalyticsEvent } from "../../_lib/analytics.js";
 import { assessJobRisk } from "../../_lib/risk.js";
+import { checkJobSlot } from "../../_lib/commercial.js";
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -14,6 +15,9 @@ export async function onRequestPost(context) {
     employmentType, minAge, payMin, scheduleTags, latitude, longitude
   } = body;
   if (!title) return err("Job title is required");
+  const promoted = body.promoted === true;
+  const slot = await checkJobSlot(env,user.id,{promoted});
+  if(!slot.allowed) return err(`Your ${slot.snapshot.account.planName} subscription allows ${slot.standardCap<0?'unlimited':slot.standardCap} standard and ${slot.promotedCap<0?'unlimited':slot.promotedCap} promoted active jobs. Pause a listing or upgrade your plan.`,403);
 
   const profile = await env.DB.prepare(
     "SELECT company_name FROM employer_profiles WHERE user_id = ?"
@@ -38,7 +42,15 @@ export async function onRequestPost(context) {
     longitude === "" || longitude === null || longitude === undefined ? null : Number(longitude)
   ).run();
 
-  await recordAnalyticsEvent(env, {
+  if(promoted){
+    try{
+      await env.DB.prepare(`INSERT INTO job_promotions (job_id,employer_id,source) VALUES (?,?,'plan')`).bind(id,user.id).run();
+    }catch(e){
+      await env.DB.prepare('DELETE FROM jobs WHERE id=? AND employer_id=?').bind(id,user.id).run();
+      return err('Could not promote the job; posting was not saved',500);
+    }
+  }
+    await recordAnalyticsEvent(env, {
     userId: user.id,
     userRole: "employer",
     eventType: "job_posted",

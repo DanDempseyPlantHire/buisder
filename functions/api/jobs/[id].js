@@ -1,4 +1,5 @@
 import { json, err, requireUser } from "../../_lib/db.js";
+import { checkJobSlot } from "../../_lib/commercial.js";
 
 async function getOwnedJob(env, jobId, employerId) {
   const job = await env.DB.prepare(
@@ -43,6 +44,11 @@ export async function onRequestPatch(context) {
       nextStatus = "closed";
     }
 
+    if(nextStatus==='active'){
+      const p=await env.DB.prepare(`SELECT job_id FROM job_promotions WHERE job_id=? AND employer_id=? AND (ends_at IS NULL OR datetime(ends_at)>datetime('now'))`).bind(params.id,user.id).first();
+      const slot=await checkJobSlot(env,user.id,{promoted:!!p,excludeJobId:params.id});
+      if(!slot.allowed)return err(`Your ${slot.snapshot.account.planName} plan has reached its ${p?'promoted':'standard'} job allowance.`,403);
+    }
     await env.DB.prepare("UPDATE jobs SET status=? WHERE id=?")
       .bind(nextStatus, params.id).run();
     return json({ ok: true, status: nextStatus });

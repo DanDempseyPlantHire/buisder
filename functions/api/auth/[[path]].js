@@ -340,9 +340,7 @@ const route5 = (() => {
     try {
       const pilotSettings = await getPilotSettings(env);
       const suppliedInvite = String(pilotInviteCode || "").trim();
-      if (Number(pilotSettings.inviteRequired) && !suppliedInvite) {
-        return err("A pilot invite code is required to create an account during this pilot.", 403);
-      }
+      // Public launch: invite codes are optional; previous pilot gating is retired.
       if (suppliedInvite) {
         const checked = await validatePilotInvite(env, suppliedInvite, role);
         if (!checked.ok) return err(checked.error || "Pilot invite code is not valid.", 403);

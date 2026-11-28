@@ -208,19 +208,30 @@ export async function getCommercialSnapshot(env, employerId) {
   };
 }
 
-export async function canActivateJob(env, employerId, excludeJobId = null) {
-  const snapshot = await getCommercialSnapshot(env, employerId);
-  const limit = Number(snapshot.account.activeJobLimit || 0);
-  let count;
-  if (excludeJobId) {
-    const row = await env.DB.prepare(
-      "SELECT COUNT(*) AS n FROM jobs WHERE employer_id=? AND status='active' AND id<>?"
-    ).bind(employerId, excludeJobId).first();
-    count = Number(row?.n || 0);
-  } else {
-    count = snapshot.usage.activeJobs;
-  }
-  return { allowed: limit < 0 || count < limit, count, limit, snapshot };
+// Counts live published jobs by placement type; -1 is the unlimited sentinel.
+export async function checkJobSlot(env, employerId, { promoted=false, excludeJobId=null } = {}) {
+  const snap=await getCommercialSnapshot(env, employerId);
+  const totalCap=Number(snap.account.activeJobLimit);
+  const promotedCap=Number(snap.account.featuredJobLimit);
+  const standardCap=totalCap<0?-1:Math.max(0,totalCap-promotedCap);
+  const counts=await env.DB.prepare(`SELECT
+    COUNT(*) AS total,
+    COALESCE(SUM(CASE WHEN jp.job_id IS NOT NULL THEN 1 ELSE 0 END),0) AS promoted
+    FROM jobs j LEFT JOIN job_promotions jp ON jp.job_id=j.id
+      AND (jp.ends_at IS NULL OR datetime(jp.ends_at)>datetime('now'))
+    WHERE j.employer_id=? AND j.status='active' AND (? IS NULL OR j.id<>?)`)
+    .bind(employerId,excludeJobId,excludeJobId).first();
+  const total=Number(counts?.total||0), promotions=Number(counts?.promoted||0);
+  const standard=total-promotions;
+  const allowed=(totalCap<0||total<totalCap) && (promoted
+    ? (promotedCap<0||promotions<promotedCap)
+    : (standardCap<0||standard<standardCap));
+  return {allowed,total,promotions,standard,totalCap,promotedCap,standardCap,snapshot:snap};
+}
+
+export async function canActivateJob(env, employerId, excludeJobId = null, promoted=false) {
+  const result=await checkJobSlot(env,employerId,{promoted,excludeJobId});
+  return {allowed:result.allowed,count:result.total,limit:result.totalCap,snapshot:result.snapshot};
 }
 
 export async function canFeatureJob(env, employerId, jobId = null) {

@@ -1,6 +1,7 @@
 import { json, err, newId } from '../../_lib/db.js';
 import { sha256Hex } from '../../_lib/security.js';
 import { assessJobRisk } from '../../_lib/risk.js';
+import { checkJobSlot } from '../../_lib/commercial.js';
 
 async function authenticate(env,request){
   const token=String(request.headers.get('Authorization')||'').replace(/^Bearer\s+/i,'').trim();
@@ -28,11 +29,20 @@ export async function onRequestPost({request,env}){
     const status=['active','paused','closed'].includes(input.status)?input.status:'active';
     try{
       if(linked?.jobId){
+        const was=await env.DB.prepare('SELECT status FROM jobs WHERE id=? AND employer_id=?').bind(linked.jobId,auth.employerId).first();
+        if(status==='active' && was?.status!=='active'){
+          const slot=await checkJobSlot(env,auth.employerId,{promoted:false,excludeJobId:linked.jobId});
+          if(!slot.allowed){results.push({externalId,error:'Plan standard job allowance reached'});continue;}
+        }
         await env.DB.prepare(
           `UPDATE jobs SET title=?,location=?,pay=?,hours=?,experience=?,start_date=?,description=?,tags=?,employment_type=?,min_age=?,pay_min=?,schedule_tags=?,latitude=?,longitude=?,status=? WHERE id=? AND employer_id=?`
         ).bind(title,val(input.location,160),val(input.pay,100),val(input.hours,120),val(input.experience,60)||'None',val(input.startDate,80),val(input.description,5000),JSON.stringify(input.tags||[]),val(input.employmentType,80)||'Part-time',Number(input.minAge||16),input.payMin===undefined||input.payMin===null?null:Number(input.payMin),JSON.stringify(input.scheduleTags||[]),input.latitude??null,input.longitude??null,status,linked.jobId,auth.employerId).run();
         results.push({externalId,jobId:linked.jobId,action:'updated'});
       }else{
+        if(status==='active'){
+          const slot=await checkJobSlot(env,auth.employerId,{promoted:false});
+          if(!slot.allowed){results.push({externalId,error:'Plan standard job allowance reached'});continue;}
+        }
         const id=newId();
         await env.DB.prepare(
           `INSERT INTO jobs(id,employer_id,title,company,location,pay,hours,experience,start_date,description,tags,employment_type,min_age,pay_min,schedule_tags,latitude,longitude,status)

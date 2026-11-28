@@ -1,5 +1,5 @@
 import { json, err, newId, requireUser } from "../../../_lib/db.js";
-import { canFeatureJob } from "../../../_lib/commercial.js";
+import { canFeatureJob, checkJobSlot } from "../../../_lib/commercial.js";
 
 export async function onRequestPost(context) {
   const { request, env, params } = context;
@@ -16,6 +16,10 @@ export async function onRequestPost(context) {
   if (!job) return err("Job not found", 404);
 
   if (action === "unfeature") {
+    if(job.status==='active'){
+      const slot=await checkJobSlot(env,user.id,{promoted:false,excludeJobId:job.id});
+      if(!slot.allowed)return err('Your plan has no spare standard job slot. Pause this job or another standard job before removing its promotion.',403);
+    }
     await env.DB.batch([
       env.DB.prepare("DELETE FROM job_promotions WHERE job_id=? AND employer_id=?")
         .bind(job.id, user.id),
@@ -23,16 +27,16 @@ export async function onRequestPost(context) {
         `INSERT INTO commercial_history
          (id, employer_id, event_type, description, actor_user_id)
          VALUES (?, ?, 'job_unfeatured', ?, ?)`
-      ).bind(newId(), user.id, `${job.title} removed from featured placement.`, user.id)
+      ).bind(newId(), user.id, `${job.title} removed from promoted placement.`, user.id)
     ]);
     return json({ ok: true, featured: false });
   }
 
-  if (job.status !== "active") return err("Only active jobs can be featured");
+  if (job.status !== "active") return err("Only active jobs can be promoted");
 
   const entitlement = await canFeatureJob(env, user.id, job.id);
   if (!entitlement.allowed) {
-    return err(`Your ${entitlement.snapshot.account.planName} plan allows ${entitlement.limit} featured job${entitlement.limit===1 ? "" : "s"}.`, 403);
+    return err(`Your ${entitlement.snapshot.account.planName} plan allows ${entitlement.limit} promoted job${entitlement.limit===1 ? "" : "s"}.`, 403);
   }
 
   const endsAt = entitlement.snapshot.account.accessEndsAt || null;
@@ -52,7 +56,7 @@ export async function onRequestPost(context) {
        VALUES (?, ?, 'job_featured', ?, ?, ?)`
     ).bind(
       newId(), user.id, entitlement.snapshot.account.planCode,
-      `${job.title} set as a featured job.`, user.id
+      `${job.title} set as a promoted job.`, user.id
     )
   ]);
 

@@ -84,8 +84,10 @@ const route1 = (() => {
   
     const activeJobLimit = Number(body.activeJobLimit);
     const featuredJobLimit = Number(body.featuredJobLimit);
-    if (!Number.isInteger(activeJobLimit) || activeJobLimit < 1) return err("Active job limit must be at least 1");
-    if (!Number.isInteger(featuredJobLimit) || featuredJobLimit < 0) return err("Featured job limit cannot be negative");
+    if (!Number.isInteger(activeJobLimit) || (activeJobLimit !== -1 && activeJobLimit < 1)) return err("Total job limit must be positive, or -1 for unlimited");
+    if (!Number.isInteger(featuredJobLimit) || (featuredJobLimit !== -1 && featuredJobLimit < 0)) return err("Promoted job limit must be non-negative, or -1 for unlimited");
+    if ((activeJobLimit === -1) !== (featuredJobLimit === -1)) return err("Unlimited plans must allow unlimited standard and promoted jobs");
+    if (activeJobLimit !== -1 && featuredJobLimit > activeJobLimit) return err("Promoted slots cannot exceed total slots");
   
     const isPublic = body.isPublic ? 1 : 0;
   

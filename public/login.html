@@ -1239,7 +1239,7 @@ let state = {
   authError:"",
   pendingEmail:"",
   resetToken:"",
-  pilotConfig:{pilotName:"Deas Jobs Pilot",inviteRequired:false,status:"active"},
+  pilotConfig:{pilotName:"Deas Jobs",inviteRequired:false,status:"active"},
   security:{
     turnstileSiteKey:"",
     turnstileEnabled:false,
@@ -1807,7 +1807,7 @@ async function loadBootstrap(){
     ? ["feed","work-experience","applications","profile","settings"].includes(state.tab)
     : state.mode==="employer"
       ? ["home","employer-analytics","post","applicants","profile","billing","settings"].includes(state.tab)
-      : ["admin-home","admin-growth","admin-pilot","admin-launch","admin-analytics","admin-commercial","admin-risk","admin-compliance","verifications","admin-users","admin-jobs","admin-reports","settings"].includes(state.tab);
+      : ["admin-home","admin-growth","admin-launch","admin-analytics","admin-commercial","admin-risk","admin-compliance","verifications","admin-users","admin-jobs","admin-reports","settings"].includes(state.tab);
 
   if(!validTab){
     state.tab = state.mode==="jobseeker" ? "feed" : (state.mode==="employer" ? "home" : "admin-home");
@@ -2021,11 +2021,9 @@ function renderAuth(){
           <input id="authEmail" type="email" placeholder="you@example.com">
           <label>Password</label>
           <input id="authPassword" type="password" placeholder="At least 8 characters">
-          <label>Pilot invite code <span class="small">${state.pilotConfig?.inviteRequired ? "(required)" : "(if supplied)"}</span></label>
-          <input id="authPilotCode" autocomplete="off" placeholder="e.g. BUI-AB12CD34">
           <label>Referral / partner code <span class="small">(optional)</span></label>
           <input id="authGrowthCode" autocomplete="off" value="${safeText(getGrowthAttribution().referralCode||"")}" placeholder="Referral or partner code">
-          <div class="security-note">${state.pilotConfig?.inviteRequired ? `${state.pilotConfig?.pilotName || "This pilot"} currently requires an invite code.` : "If you were given a pilot invite code, enter it here."} New accounts can also be required to verify their email before login.</div>
+          <div class="security-note">Verify your email after creating an account.</div>
           <div class="privacy-toggle" style="margin-top:10px">
             <input id="authEligibility" type="checkbox">
             <label for="authEligibility" style="margin:0">
@@ -2092,7 +2090,7 @@ async function doSignup(){
         acceptedTerms:Boolean(document.getElementById("authTerms")?.checked),
         acceptedPrivacy:Boolean(document.getElementById("authPrivacy")?.checked),
         eligibilityConfirmed:Boolean(document.getElementById("authEligibility")?.checked),
-        pilotInviteCode:document.getElementById("authPilotCode")?.value.trim() || "",
+        pilotInviteCode:"",
         referralCode:document.getElementById("authGrowthCode")?.value.trim() || getGrowthAttribution().referralCode || "",
         attribution:getGrowthAttribution()
       }
@@ -2260,7 +2258,7 @@ function renderNav(){
     ? [["feed","Jobs","jobs"],["work-experience","Work experience","experience"],["applications",`Applied${unreadInterviews ? ` (${unreadInterviews})` : ""}`,"applied"],["profile","Profile","profile"],["notifications","Notifications","notifications"],["settings","Settings","settings"]]
     : state.mode==="employer"
       ? [["home","Dashboard","dashboard"],["employer-analytics","Analytics","analytics"],["post","Post job","post"],["applicants","Applicants","applicants"],["billing","Plans","plans"],["profile","Business","business"],["notifications","Alerts","notifications"],["settings","Settings","settings"]]
-      : [["admin-home","Admin","dashboard"],["admin-growth","Growth","growth"],["admin-pilot","Pilot","pilot"],["admin-launch","Launch","launch"],["admin-analytics","Analytics","analytics"],["admin-commercial","Plans","plans"],["admin-risk","Risk","risk"],["admin-compliance","Compliance","compliance"],["admin-reports","Reports","reports"],["verifications","Verify","verify"],["admin-users","Users","users"],["admin-jobs","Jobs","jobs"],["notifications","Notifications","notifications"],["settings","Settings","settings"]];
+      : [["admin-home","Admin","dashboard"],["admin-growth","Growth","growth"],["admin-launch","Launch","launch"],["admin-analytics","Analytics","analytics"],["admin-commercial","Plans","plans"],["admin-risk","Risk","risk"],["admin-compliance","Compliance","compliance"],["admin-reports","Reports","reports"],["verifications","Verify","verify"],["admin-users","Users","users"],["admin-jobs","Jobs","jobs"],["notifications","Notifications","notifications"],["settings","Settings","settings"]];
   nav.style.removeProperty("grid-template-columns");
   nav.style.setProperty("--nav-count", String(items.length));
   nav.classList.toggle("employer-nav", state.mode==="employer");
@@ -2661,7 +2659,7 @@ function renderSwipeCard(job, remaining){
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
             <div class="job-badge" data-no-translate>${industry}</div>
-            ${job.is_featured ? `<span class="commercial-badge featured">Featured</span>` : ""}
+            ${job.is_featured ? `<span class="commercial-badge featured">Promoted</span>` : ""}
           </div>
           <div class="match-score">${job._matchScore || scoreJob(job)}% fit</div>
         </div>
@@ -2708,7 +2706,7 @@ function showJob(id){
     <h3>${j.title}</h3>
     <p><strong>${j.company || "Employer"}</strong> · ${j.location || "Location flexible"}</p>
     <div class="chips">
-      ${j.is_featured ? `<span class="commercial-badge featured">Featured</span>` : ""}
+      ${j.is_featured ? `<span class="commercial-badge featured">Promoted</span>` : ""}
       <span class="chip good">Pay shown upfront</span>
       <span class="chip">${j.pay || "On request"}</span>
       <span class="chip">${j.hours || "Flexible"}</span>
@@ -3138,7 +3136,7 @@ function renderPrivacySafetyCard(){
         <button class="btn btn-outline" style="color:var(--ink);border-color:var(--line-light)" onclick="openSafetyCentre()">Safety centre</button>
         <button class="btn btn-outline" style="color:var(--ink);border-color:var(--line-light)" onclick="downloadMyData()">Export my data</button>
         <button class="btn btn-outline" style="color:var(--ink);border-color:var(--line-light)" onclick="openAccountLegal()">Terms & privacy</button>
-        <button class="btn btn-outline" style="color:var(--ink);border-color:var(--line-light)" onclick="openPilotCentre()">Pilot</button>
+
       </div>
       <button class="btn btn-bad btn-block" style="margin-top:10px" onclick="openDeleteAccount()">Delete account</button>
     </div>
@@ -3163,7 +3161,7 @@ async function openPilotCentre(){
   const feedback=p.feedback||[];
   const issues=p.issues||[];
   openModal(`
-    <h3>${safeText(p.settings?.pilotName || "Deas Jobs Pilot")}</h3>
+    <h3>${safeText(p.settings?.pilotName || "Deas Jobs")}</h3>
     ${m ? `
       <div class="pilot-card" style="margin-top:0">
         <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap">
@@ -4015,7 +4013,7 @@ function adminAnalyticsCsv(){
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `deasjobs-pilot-metrics-${new Date().toISOString().slice(0,10)}.csv`;
+  link.download = `deasjobs-analytics-${new Date().toISOString().slice(0,10)}.csv`;
   document.body.appendChild(link);
   link.click();
   link.remove();
@@ -4052,11 +4050,11 @@ function renderActivityRows(trend){
 function renderAdminAnalytics(){
   const a=state.adminAnalytics;
   if(!a&&!state.analyticsLoading) setTimeout(()=>loadAdminAnalytics(),0);
-  if(state.analyticsLoading||!a) return `<div class="section-pad"><div class="notice">Loading pilot analytics…</div></div>`;
+  if(state.analyticsLoading||!a) return `<div class="section-pad"><div class="notice">Loading analytics…</div></div>`;
   if(a.error) return `<div class="section-pad"><div class="notice" style="color:var(--bad)">${safeText(a.error)}</div><button class="btn btn-dark btn-block" onclick="loadAdminAnalytics(true)">Reload analytics</button></div>`;
   const f=a.funnel||{};
   return `<div class="analytics-page">
-    <div class="hero"><h1>Pilot analytics</h1></div>
+    <div class="hero"><h1>Analytics</h1></div>
     <div class="section-pad">
       <div class="analytics-controls">${renderAnalyticsPeriodButtons("admin")}<button class="btn btn-outline" onclick="adminAnalyticsCsv()">Export CSV</button></div>
       <div class="analytics-kpis">
@@ -4225,7 +4223,7 @@ async function toggleFeaturedJob(jobId, featured){
     await api(`/api/jobs/${jobId}/feature`, {method:'POST', body:{action:featured?'unfeature':'feature'}});
     await loadBootstrap();
     render();
-    toast(featured ? 'Featured placement removed' : 'Job featured');
+    toast(featured ? 'Promoted placement removed' : 'Job promoted');
   }catch(e){ toast(e.message); }
 }
 
@@ -4250,15 +4248,15 @@ function renderCommercialPlan(){
       <div class="plan-card current">
         <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
           <div>
-            <span class="commercial-badge ${a.planCode==='pilot'?'pilot':''}">${a.status==='trial'?'Trial':cap(a.status||'active')}</span>
+            <span class="commercial-badge">${a.status==='trial'?'Trial':cap(a.status||'active')}</span>
             <h2 style="margin:8px 0 2px">${a.planName || cap(a.planCode || 'free')}</h2>
             <div class="plan-price">${commercialPrice(a)}</div>
             <div class="small">${a.planDescription || ''}</div>
           </div>
           <div class="small" style="text-align:right">${commercialEndLabel(a.accessEndsAt)}</div>
         </div>
-        <div style="margin-top:14px"><strong>${u.activeJobs || 0} / ${a.activeJobLimit < 0 ? 'Unlimited' : a.activeJobLimit} active jobs</strong><div class="usage-meter"><span style="width:${planUsagePercent(u.activeJobs,a.activeJobLimit)}%"></span></div></div>
-        <div style="margin-top:12px"><strong>${u.featuredJobs || 0} / ${a.featuredJobLimit < 0 ? 'Unlimited' : a.featuredJobLimit} featured jobs</strong><div class="usage-meter"><span style="width:${planUsagePercent(u.featuredJobs,a.featuredJobLimit)}%"></span></div></div>
+        <div style="margin-top:14px"><strong>${Math.max(0,(u.activeJobs||0)-(u.featuredJobs||0))} / ${a.activeJobLimit < 0 ? 'Unlimited' : Math.max(0,a.activeJobLimit-a.featuredJobLimit)} standard jobs</strong><div class="usage-meter"><span style="width:${planUsagePercent(Math.max(0,(u.activeJobs||0)-(u.featuredJobs||0)),a.activeJobLimit < 0 ? -1 : Math.max(0,a.activeJobLimit-a.featuredJobLimit))}%"></span></div></div>
+        <div style="margin-top:12px"><strong>${u.featuredJobs || 0} / ${a.featuredJobLimit < 0 ? 'Unlimited' : a.featuredJobLimit} promoted jobs</strong><div class="usage-meter"><span style="width:${planUsagePercent(u.featuredJobs,a.featuredJobLimit)}%"></span></div></div>
       </div>
       ${pending ? `<div class="notice"><strong>Access request pending:</strong> ${pending.requestedPlanName}. Deas Jobs admin will review it.</div>` : ''}
       <div class="title-row"><h2>Available plans</h2><span>Monthly pricing</span></div>
@@ -4268,7 +4266,7 @@ function renderCommercialPlan(){
             <strong>${plan.name}</strong>
             <div class="plan-price" style="font-size:19px;margin:6px 0">${commercialPrice(plan)}</div>
             <div class="small">${plan.description || ''}</div>
-            <div class="chips"><span class="chip">${plan.activeJobLimit < 0 ? 'Unlimited' : plan.activeJobLimit} active jobs</span><span class="chip">${plan.featuredJobLimit < 0 ? 'Unlimited' : plan.featuredJobLimit} featured</span></div>
+            <div class="chips"><span class="chip">${plan.activeJobLimit < 0 ? 'Unlimited' : Math.max(0,plan.activeJobLimit-plan.featuredJobLimit)} standard jobs</span><span class="chip">${plan.featuredJobLimit < 0 ? 'Unlimited' : plan.featuredJobLimit} promoted</span></div>
             ${plan.code===a.planCode ? `<button class="btn btn-soft btn-block" disabled>Current access</button>` : plan.isPublic && billing.enabled && plan.priceMode==='fixed' && Number(plan.monthlyPriceCents)>0 ? `<button class="btn btn-dark btn-block" onclick="startEmployerCheckout('${plan.code}')">Subscribe to ${safeText(plan.name)}</button>` : plan.isPublic && plan.priceMode==='free' ? `<button class="btn btn-dark btn-block" ${pending?'disabled':''} onclick="requestPlan('${plan.code}')">Request ${safeText(plan.name)}</button>` : `<button class="btn btn-soft btn-block" disabled>${billing.enabled?'Not currently available':'Coming soon'}</button>`}
           </div>`).join('')}
       </div>
@@ -4300,7 +4298,7 @@ function openEmployerPlanAdmin(employerId){
     <h3>Commercial access</h3>
     <p><strong>${e.companyName || e.name || e.email}</strong><br><span class="small">Current: ${e.planName || cap(e.planCode || 'free')}</span></p>
     <label>Plan</label>
-    <select id="adminEmployerPlan">${(c.plans||[]).map(p=>`<option value="${p.code}" ${p.code===e.planCode?'selected':''}>${p.name}</option>`).join('')}</select>
+    <select id="adminEmployerPlan">${(c.plans||[]).filter(p=>p.isPublic||p.code===e.planCode).map(p=>`<option value="${p.code}" ${p.code===e.planCode?'selected':''}>${p.name}</option>`).join('')}</select>
     <label>Access type</label>
     <select id="adminEmployerAccessType" onchange="document.getElementById('adminEmployerTrialDays').disabled=this.value!=='trial'">
       <option value="active">Active / no expiry</option>
@@ -4347,7 +4345,7 @@ function openPlanEditor(code){
     </select>
     <label>Monthly price (€)</label><input id="planEditAmount" type="number" min="0.50" max="1000000" step="0.01" value="${Number(p.monthlyPriceCents||0)/100}" ${p.priceMode==='fixed'?'':'disabled'}>
     <div class="small">Prices shown in EUR. This changes prices for new checkouts only.</div>
-    <div class="two-col"><div><label>Active job limit</label><input id="planEditJobs" type="number" min="1" value="${p.activeJobLimit}"></div><div><label>Featured job limit</label><input id="planEditFeatured" type="number" min="0" value="${p.featuredJobLimit}"></div></div>
+    <div class="two-col"><div><label>Total job limit (standard + promoted, -1 unlimited)</label><input id="planEditJobs" type="number" min="-1" value="${p.activeJobLimit}"></div><div><label>Promoted job limit (-1 unlimited)</label><input id="planEditFeatured" type="number" min="-1" value="${p.featuredJobLimit}"></div></div>
     <div class="privacy-toggle"><input id="planEditPublic" type="checkbox" ${p.isPublic?'checked':''}><label for="planEditPublic" style="margin:0">Employers can request this access tier</label></div>
     <button class="btn btn-dark btn-block" onclick="saveCommercialPlan('${p.code}')">Save access tier</button>`);
 }
@@ -4440,9 +4438,9 @@ function renderAdminCommercial(){
         <div class="commercial-stat"><strong>${s.employers||0}</strong><span>Employer accounts</span></div>
         <div class="commercial-stat"><strong>${s.pendingRequests||0}</strong><span>Upgrade requests</span></div>
         <div class="commercial-stat"><strong>${s.activeTrials||0}</strong><span>Active trials</span></div>
-        <div class="commercial-stat"><strong>${s.featuredJobs||0}</strong><span>Featured jobs</span></div>
+        <div class="commercial-stat"><strong>${s.featuredJobs||0}</strong><span>Promoted jobs</span></div>
         <div class="commercial-stat"><strong>${s.freeAccounts||0}</strong><span>Free</span></div>
-        <div class="commercial-stat"><strong>${s.pilotAccounts||0}</strong><span>Pilot</span></div>
+
         <div class="commercial-stat"><strong>${s.growthAccounts||0}</strong><span>Growth</span></div>
         <div class="commercial-stat"><strong>${s.proAccounts||0}</strong><span>Pro</span></div>
       </div>
@@ -4456,14 +4454,14 @@ function renderAdminCommercial(){
 
       <div class="title-row"><h2>Plans</h2><span>Admin configurable</span></div>
       <div class="plan-grid">
-        ${(c.plans||[]).map(p=>`<div class="plan-card"><strong>${p.name}</strong><div class="plan-price" style="font-size:18px">${commercialPrice(p)}</div><div class="small">${p.description||''}</div><div class="chips"><span class="chip">${p.activeJobLimit} active jobs</span><span class="chip">${p.featuredJobLimit} featured</span><span class="chip">${p.isPublic?'Public request':'Admin only'}</span></div><button class="btn btn-outline btn-block" style="color:var(--ink);border-color:var(--line-light)" onclick="openPlanEditor('${p.code}')">Edit plan</button></div>`).join('')}
+        ${(c.plans||[]).filter(p=>p.isPublic).map(p=>`<div class="plan-card"><strong>${p.name}</strong><div class="plan-price" style="font-size:18px">${commercialPrice(p)}</div><div class="small">${p.description||''}</div><div class="chips"><span class="chip">${p.activeJobLimit < 0 ? 'Unlimited' : Math.max(0,p.activeJobLimit-p.featuredJobLimit)} standard jobs</span><span class="chip">${p.featuredJobLimit<0?'Unlimited':p.featuredJobLimit} promoted</span><span class="chip">${p.isPublic?'Public request':'Admin only'}</span></div><button class="btn btn-outline btn-block" style="color:var(--ink);border-color:var(--line-light)" onclick="openPlanEditor('${p.code}')">Edit plan</button></div>`).join('')}
       </div>
 
       <div class="title-row"><h2>Upgrade requests</h2><span>${(c.requests||[]).filter(r=>r.status==='pending').length} pending</span></div>
       ${(c.requests||[]).filter(r=>r.status==='pending').map(r=>`<div class="admin-row"><strong>${r.companyName||r.name||r.email}</strong><div class="admin-meta">Requests ${r.requestedPlanName} · ${formatTimelineDate(r.createdAt)}${r.message?`<br>${r.message}`:''}</div><button class="btn btn-dark btn-block" style="margin-top:8px" onclick="openPlanRequestReview('${r.id}')">Review request</button></div>`).join('') || `<div class="notice">No pending upgrade requests.</div>`}
 
       <div class="title-row"><h2>Employer plans</h2><span>${(c.employers||[]).length}</span></div>
-      ${(c.employers||[]).map(e=>`<div class="admin-row"><div style="display:flex;justify-content:space-between;gap:10px"><div><strong>${e.companyName||e.name||e.email}</strong><div class="admin-meta">${e.email}<br>${e.planName||cap(e.planCode||'free')} · ${cap(e.status||'active')}${e.accessEndsAt?` · ends ${formatTimelineDate(e.accessEndsAt)}`:''}<br>${e.activeJobs||0}/${e.activeJobLimit||0} active jobs · ${e.featuredJobs||0}/${e.featuredJobLimit||0} featured · ${e.referralCount||0} referrals</div></div><span class="commercial-badge">${e.planName||cap(e.planCode||'free')}</span></div><button class="btn btn-outline btn-block" style="color:var(--ink);border-color:var(--line-light);margin-top:8px" onclick="openEmployerPlanAdmin('${e.id}')">Manage plan</button></div>`).join('')}
+      ${(c.employers||[]).map(e=>`<div class="admin-row"><div style="display:flex;justify-content:space-between;gap:10px"><div><strong>${e.companyName||e.name||e.email}</strong><div class="admin-meta">${e.email}<br>${e.planName||cap(e.planCode||'free')} · ${cap(e.status||'active')}${e.accessEndsAt?` · ends ${formatTimelineDate(e.accessEndsAt)}`:''}<br>${Math.max(0,(e.activeJobs||0)-(e.featuredJobs||0))}/${e.activeJobLimit<0?'Unlimited':Math.max(0,(e.activeJobLimit||0)-(e.featuredJobLimit||0))} standard jobs · ${e.featuredJobs||0}/${e.featuredJobLimit<0?'Unlimited':e.featuredJobLimit||0} promoted · ${e.referralCount||0} referrals</div></div><span class="commercial-badge">${e.planName||cap(e.planCode||'free')}</span></div><button class="btn btn-outline btn-block" style="color:var(--ink);border-color:var(--line-light);margin-top:8px" onclick="openEmployerPlanAdmin('${e.id}')">Manage plan</button></div>`).join('')}
 
       <div class="title-row"><h2>Promo codes</h2><span>${(c.promos||[]).filter(p=>p.active).length} active</span></div>
       <div class="form-card">
@@ -4507,13 +4505,13 @@ function downloadLaunchReport(){
 function renderAdminLaunch(){
   const r=state.launchReadiness;
   if(!r&&!state.launchLoading) setTimeout(()=>loadLaunchReadiness(),0);
-  if(state.launchLoading||!r) return `<div class="section-pad"><div class="notice">Running Deas Jobs pilot preflight checks…</div></div>`;
+  if(state.launchLoading||!r) return `<div class="section-pad"><div class="notice">Checking Deas Jobs readiness…</div></div>`;
   if(r.error) return `<div class="section-pad"><div class="notice" style="color:var(--bad)">${r.error}</div><button class="btn btn-dark btn-block" onclick="loadLaunchReadiness(true)">Retry preflight</button></div>`;
   const completed=(r.checklist||[]).filter(x=>Boolean(x.completed)).length,total=(r.checklist||[]).length;
   return `
     <div class="hero"><h1>Launch readiness</h1></div>
     <div class="section-pad">
-      ${r.launchReady?`<div class="launch-ready">Automated preflight passes and the manual pilot checklist is complete.</div>`:`<div class="launch-not-ready">${r.automatedReady?"Automated preflight passes.":"Automated preflight needs attention."} Manual checklist: ${completed}/${total} complete.</div>`}
+      ${r.launchReady?`<div class="launch-ready">Automated preflight passes and the manual launch checklist is complete.</div>`:`<div class="launch-not-ready">${r.automatedReady?"Automated preflight passes.":"Automated preflight needs attention."} Manual checklist: ${completed}/${total} complete.</div>`}
       <div class="launch-summary" style="margin-top:12px"><div class="launch-kpi"><strong>${r.summary?.critical||0}</strong><span>Critical issues</span></div><div class="launch-kpi"><strong>${r.summary?.warning||0}</strong><span>Warnings</span></div><div class="launch-kpi"><strong>${r.summary?.pass||0}</strong><span>Checks passed</span></div><div class="launch-kpi"><strong>${completed}/${total}</strong><span>Manual checks complete</span></div></div>
       <div class="analytics-toolbar"><button class="btn btn-dark" onclick="loadLaunchReadiness(true)">Refresh preflight</button><button class="btn btn-outline" style="color:var(--ink);border-color:var(--line-light)" onclick="downloadLaunchReport()">Download report</button></div>
       <div class="title-row"><h2>Automated preflight</h2><span>${formatTimelineDate(r.checkedAt)}</span></div>
@@ -4522,7 +4520,7 @@ function renderAdminLaunch(){
       ${(r.checklist||[]).map(x=>`<div class="launch-check-item"><input id="launch-${x.itemKey}" type="checkbox" ${x.completed?"checked":""} onchange="toggleLaunchCheck('${x.itemKey}',this.checked)"><label for="launch-${x.itemKey}"><strong>${x.label}</strong>${x.completedAt?`<br><span class="small">Completed ${formatTimelineDate(x.completedAt)}</span>`:""}</label></div>`).join("")}
       <div class="title-row"><h2>Safe maintenance</h2><span>Admin only</span></div>
       <div class="card"><div class="maintenance-grid"><button class="btn btn-outline" style="color:var(--ink);border-color:var(--line-light)" onclick="runLaunchMaintenance('cleanup_auth')">Clean expired auth</button><button class="btn btn-outline" style="color:var(--ink);border-color:var(--line-light)" onclick="runLaunchMaintenance('repair_defaults')">Repair defaults</button><button class="btn btn-outline" style="color:var(--ink);border-color:var(--line-light)" onclick="runLaunchMaintenance('close_suspended_jobs')">Close suspended jobs</button><button class="btn btn-bad" onclick="runLaunchMaintenance('remove_demo_data')">Remove demo data</button></div><div class="analytics-note">Maintenance actions are recorded in the admin audit log. Demo removal only targets the built-in seed-employer account and cascading demo records.</div></div>
-      <div class="notice"><strong>Backup rule:</strong> export the production D1 database before pilot launch and before significant migrations.</div>
+      <div class="notice"><strong>Backup rule:</strong> export the production D1 database before deployment and before significant migrations.</div>
     </div>`;
 }
 
@@ -4543,7 +4541,7 @@ function pilotOptionRows(rows, selected){
 async function savePilotSettings(){
   try{
     await api("/api/admin/pilot/settings",{method:"POST",body:{
-      pilotName:document.getElementById("pilotName")?.value||"Deas Jobs Pilot",
+      pilotName:document.getElementById("pilotName")?.value||"Deas Jobs",
       status:document.getElementById("pilotStatus")?.value||"active",
       inviteRequired:Boolean(document.getElementById("pilotInviteRequired")?.checked),
       feedbackEnabled:Boolean(document.getElementById("pilotFeedbackEnabled")?.checked)
@@ -4612,7 +4610,7 @@ function renderAdminPilot(){
 
       <div class="title-row"><h2>Pilot settings</h2><span>${cap(s.status||"active")}</span></div>
       <div class="form-card">
-        <label>Pilot name</label><input id="pilotName" value="${safeText(s.pilotName||"Deas Jobs Pilot")}">
+        <label>Pilot name</label><input id="pilotName" value="${safeText(s.pilotName||"Deas Jobs")}">
         <div class="two-col"><div><label>Status</label><select id="pilotStatus">${["planned","active","paused","completed"].map(x=>`<option value="${x}" ${s.status===x?"selected":""}>${cap(x)}</option>`).join("")}</select></div><div></div></div>
         <div class="privacy-toggle"><input id="pilotInviteRequired" type="checkbox" ${Number(s.inviteRequired)?"checked":""}><label for="pilotInviteRequired" style="margin:0"><strong>Require invite code for new signups</strong><br><span class="small">Use only when you want to gate the pilot.</span></label></div>
         <div class="privacy-toggle"><input id="pilotFeedbackEnabled" type="checkbox" ${Number(s.feedbackEnabled)?"checked":""}><label for="pilotFeedbackEnabled" style="margin:0"><strong>Collect participant feedback</strong></label></div>
@@ -4834,7 +4832,7 @@ function renderAdmin(){
   if(state.tab==="admin-risk") return renderAdminRisk();
   if(state.tab==="admin-growth") return renderAdminGrowth();
   if(state.tab==="admin-compliance") return renderAdminCompliance();
-  if(state.tab==="admin-pilot") return renderAdminPilot();
+
   if(state.tab==="admin-launch") return renderAdminLaunch();
   if(state.tab==="admin-commercial") return renderAdminCommercial();
   if(state.tab==="admin-analytics") return renderAdminAnalytics();
@@ -4865,8 +4863,7 @@ function renderAdminHome(){
       <div class="title-row"><h2>Growth</h2><button class="btn btn-outline" onclick="setTab('admin-growth')">Open growth</button></div>
       <div class="card dark" style="margin-bottom:12px"><div class="small" style="color:#d8d2c5">Track acquisition, referrals, partners, campaigns, employer leads and geographic expansion.</div></div>
 
-      <div class="title-row"><h2>Pilot management</h2><button class="btn btn-outline" onclick="setTab('admin-pilot')">Open pilot</button></div>
-      <div class="card dark" style="margin-bottom:12px"><div class="small">Manage cohorts, organisations, invite codes, participant feedback and pilot issues.</div></div>
+
 
       <div class="title-row"><h2>Legal & compliance</h2><button class="btn btn-outline" onclick="setTab('admin-compliance')">Open workspace</button></div>
       <div class="card dark" style="margin-bottom:12px"><div class="small" style="color:#d8d2c5">Track controller details, GDPR rights requests, processors, retention, incidents and pre-launch legal review.</div></div>
@@ -4875,10 +4872,10 @@ function renderAdminHome(){
       <div class="title-row"><h2>Risk controls</h2><button class="btn btn-outline" onclick="setTab('admin-risk')">Open risk</button></div>
       <div class="card dark" style="margin-bottom:12px"><div class="small" style="color:#d8d2c5">Review behavioural risk flags and reported application messages. Flags support human review rather than automated hiring decisions.</div></div>
 
-      <div class="title-row"><h2>Pilot launch</h2><button class="btn btn-outline" onclick="setTab('admin-launch')">Run preflight</button></div>
-      <div class="card dark" style="margin-bottom:12px"><div class="small" style="color:#cbd5e1">Check production configuration, data integrity, demo data and the manual go-live checklist before inviting pilot users.</div></div>
+      <div class="title-row"><h2>Launch readiness</h2><button class="btn btn-outline" onclick="setTab('admin-launch')">Run preflight</button></div>
+      <div class="card dark" style="margin-bottom:12px"><div class="small" style="color:#cbd5e1">Review production configuration, data integrity and launch readiness.</div></div>
 
-      <div class="title-row"><h2>Pilot performance</h2><button class="btn btn-outline" onclick="setTab('admin-analytics')">Open analytics</button></div>
+      <div class="title-row"><h2>Performance</h2><button class="btn btn-outline" onclick="setTab('admin-analytics')">Open analytics</button></div>
       <div class="card dark" style="margin-bottom:12px">
         <div class="small" style="color:#cbd5e1">Track signup, profile completion, job activity, recruitment conversion and hires in one dashboard.</div>
       </div>
@@ -5304,7 +5301,7 @@ function renderEmployer(){
               <div class="small">${isWorkExperience(j) ? "Work experience · " : ""}${j.location} · ${j.pay || "Pay not specified"}</div>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
-              ${j.is_featured ? `<span class="commercial-badge featured">Featured</span>` : ''}
+              ${j.is_featured ? `<span class="commercial-badge featured">Promoted</span>` : ''}
               <span class="job-status ${j.status || "active"}">${cap(j.status || "active")}</span>
             </div>
           </div>
@@ -5314,6 +5311,7 @@ function renderEmployer(){
             <span class="chip good">${j.experience==="None" ? "No experience" : j.experience}</span>
             <span class="chip">${state.applicants.filter(a=>a.jobId===j.id).length} applicants</span>
           </div>
+          ${j.status==='active' ? `<button class="btn btn-outline btn-block" style="color:var(--ink);border-color:var(--line-light);margin-bottom:8px" onclick="toggleFeaturedJob('${j.id}',${Boolean(j.is_featured)})">${j.is_featured ? 'Remove promotion' : 'Promote job'}</button>` : ''}
           <button class="btn btn-outline btn-block" style="color:var(--ink);border-color:var(--line-light);margin-bottom:8px" onclick="openEditJob('${j.id}')">Edit job</button>
           <button class="btn btn-dark btn-block" onclick="viewJobApplicants('${j.id}')">See applicants</button>
           <div class="job-controls">
@@ -5420,7 +5418,7 @@ function renderPostJob(){
   return `
     <div class="section-pad">
       <div class="title-row"><h2>${isExperience ? "Post work experience" : "Post a job"}</h2><span>Employer opportunities</span></div>
-      ${state.commercial ? `<div class="notice"><strong>${state.commercial.account?.planName || 'Current'} plan:</strong> ${state.commercial.usage?.activeJobs || 0} of ${state.commercial.account?.activeJobLimit || 0} active job slots in use. ${Number(state.commercial.usage?.activeJobs || 0) >= Number(state.commercial.account?.activeJobLimit || 0) ? 'You need to pause/close a job or change plan before publishing another active role.' : ''}</div>` : ''}
+      ${state.commercial ? `<div class="notice"><strong>${state.commercial.account?.planName || 'Current'} plan:</strong> ${Math.max(0,(state.commercial.usage?.activeJobs||0)-(state.commercial.usage?.featuredJobs||0))} standard / ${state.commercial.account?.activeJobLimit < 0 ? 'Unlimited' : Math.max(0,(state.commercial.account?.activeJobLimit||0)-(state.commercial.account?.featuredJobLimit||0))} allowed; ${state.commercial.usage?.featuredJobs||0} promoted / ${state.commercial.account?.featuredJobLimit < 0 ? 'Unlimited' : state.commercial.account?.featuredJobLimit||0} allowed.</div>` : ''}
       <div class="form-card">
         <label>Opportunity type</label>
         <select id="jopportunitykind" onchange="updatePostOpportunityForm()">
@@ -5484,7 +5482,8 @@ function renderPostJob(){
         <label>Role description</label>
         <textarea id="jdescription" placeholder="What will this person actually do day-to-day?"></textarea>
 
-        <div class="notice"><strong>Matching:</strong> structured pay, work type, availability and location help Deas Jobs put this role in front of the best-fit candidates first.</div>
+        <div class="privacy-toggle"><input type="checkbox" id="jpromoted"><label for="jpromoted" style="margin:0"><strong>Post as promoted job</strong><br><span class="small">Uses one promoted slot in your subscription and gives the listing priority placement.</span></label></div>
+        <div class="notice"><strong>Matching:</strong> structured pay, work type, availability and location help candidates find this opportunity.</div>
         <button id="publishOpportunityButton" class="btn btn-dark btn-block" onclick="postJob()">${isExperience ? "Publish work experience" : "Publish job"}</button>
       </div>
     </div>
@@ -5531,6 +5530,7 @@ async function postJob(){
     longitude: draftJobLng,
     startDate: document.getElementById("jstart").value || "To be agreed",
     description: document.getElementById("jdescription").value || "",
+    promoted: Boolean(document.getElementById("jpromoted")?.checked),
     tags: [document.getElementById("jindustry").value]
   };
   try{
