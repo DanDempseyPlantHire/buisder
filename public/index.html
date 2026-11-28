@@ -58,6 +58,20 @@
     footer a{text-decoration:underline;text-underline-offset:3px}
     @media(max-width:680px){.hero{grid-template-columns:1fr;padding:30px 0 26px;gap:10px}.hero-logo{display:none}.grid{grid-template-columns:1fr}.tile{min-height:0}.topnav .signup{display:none}h1{font-size:clamp(32px,8vw,45px)}.hero p{font-size:15px}.site{padding-inline:16px}}
     @media(max-width:520px){.topnav{gap:5px}.action{padding-inline:9px}}
+
+    /* v25.30: restrained two-tone public site */
+    :root{--bg:#0D1523;--surface:#142033;--line:#34465F;--cyan:#A8C6ED;--text:#EDF3FA;--muted:#B0C1D4;--card:#142033}
+    html,body{background:#0D1523}
+    header,.section-top,footer{border-color:#34465F}
+    .action{background:#4C83CB;border-color:#4C83CB;color:#fff}
+    .action.secondary{color:#DFEAF7;border-color:#657F9F;background:transparent}
+    .action:hover{filter:brightness(1.05)}
+    .eyebrow{color:#ACC9EF;letter-spacing:.08em}
+    .tile{border-color:#34465F;background:#142033;min-height:145px}
+    .tile a{color:#B8D5F9}
+    .hero{padding-block:36px 29px}
+    .tile p{margin-bottom:13px}
+
   </style>
   <script defer src="/i18n.js"></script>
 </head>
@@ -71,22 +85,22 @@
       <section class="hero" aria-labelledby="home-heading">
         <div><span class="eyebrow">Jobs &amp; work experience</span>
           <h1 id="home-heading">Find your next opportunity.</h1>
-          <p>Deas Jobs connects young people with employers offering jobs and work experience in Ireland. Find openings, create a profile and apply.</p>
+          <p>Find jobs and work experience across Ireland. Browse, apply and connect with employers.</p>
           <div class="actions"><a class="action" href="/jobs">Browse jobs</a><a class="action secondary" data-auth-link href="/login.html?signup=1">Get started</a></div>
         </div>
         <div class="hero-logo"><img src="/brand/deasjobs-logo.png" width="240" height="240" alt="Deas Jobs"></div>
       </section>
       <section class="section-top" aria-labelledby="discover-heading">
         <h2 id="discover-heading">Explore Deas Jobs</h2>
-        <p class="section-desc">Opportunities and tools for jobseekers and employers.</p>
+        <p class="section-desc">Jobs, placements and hiring tools.</p>
         <div class="grid">
-          <article class="tile"><h3>Jobs</h3><p>Browse local openings and apply with a simple swipe.</p><a href="/jobs">View public jobs</a></article>
-          <article class="tile"><h3>Work experience</h3><p>Discover work experience placements in a separate feed.</p><a href="/jobs#work-experience">Explore placements</a></article>
-          <article class="tile"><h3>Employers</h3><p>Advertise vacancies, review applicants and manage interviews.</p><a data-auth-link href="/login.html?signup=1">Join as an employer</a></article>
+          <article class="tile"><h3>Jobs</h3><p>Find openings and apply.</p><a href="/jobs">View public jobs</a></article>
+          <article class="tile"><h3>Work experience</h3><p>Explore local placements.</p><a href="/jobs#work-experience">Explore placements</a></article>
+          <article class="tile"><h3>Employers</h3><p>Post jobs and manage applicants.</p><a data-auth-link href="/login.html?signup=1">Join as an employer</a></article>
         </div>
       </section>
     </main>
-    <footer aria-label="Legal and information"><a href="/jobs">Job listings</a><a href="/privacy.html">Privacy notice</a><a href="/terms.html">Terms of use</a><a href="/children.html">Young users</a><a href="/contact.html">Contact us</a></footer>
+    <footer aria-label="Legal and information"><a href="/jobs">Job listings</a><a href="/privacy.html">Privacy notice</a><a href="/terms.html">Terms &amp; billing</a><a href="/children.html">Young users</a><a href="/contact.html">Contact us</a></footer>
   </div>
   <script>
   (function(){
@@ -100,7 +114,7 @@
     for(const a of document.querySelectorAll('a[data-auth-link]')){
       const target=new URL(a.getAttribute('href'),location.origin);
       for(const [key,value] of p.entries()){
-        if(['ref','utm_source','utm_medium','utm_campaign','utm_content','utm_term'].includes(key)) target.searchParams.set(key,value);
+        if(['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].includes(key)) target.searchParams.set(key,value);
       }
       a.href=target.pathname+target.search;
     }

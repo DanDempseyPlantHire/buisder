@@ -1158,6 +1158,128 @@
         min-height:0;
       }
     }
+
+
+    /* v25.30: quiet navy / slate design system. Blue is the sole accent. */
+    :root{
+      --ink:#0D1523;--panel:#142033;--paper:#142033;--paper-dim:#1A2B41;
+      --text:#EDF3FA;--muted:#AFBFD1;--muted-on-dark:#B0C2D6;
+      --line-dark:#2D4059;--line-light:#354A65;
+      --accent:#4C83CB;--accent-ink:#C0D9FA;--accent-tint:#E7F0FD;
+      --good:#3D9F74;--good-tint:#143B30;--bad:#D76B6B;--bad-tint:#3A1D29;
+      --sharp-border:#31435A;
+    }
+    html[data-deas-theme="dark"] body,
+    html[data-deas-theme="dark"] .app,
+    html[data-deas-theme="dark"] .topbar,
+    html[data-deas-theme="dark"] #content{background:#0D1523!important;color:#EDF3FA!important}
+    html[data-deas-theme="dark"] .topbar{border-color:#2D4059!important}
+    .hero{background:#152238!important;border:1px solid #30445E!important;border-left:3px solid #4C83CB!important;color:#EDF3FA!important}
+    .hero h1,.hero h2,.hero p{color:#EDF3FA!important}
+    .hero p{color:#BFCCDC!important}
+    .btn-dark,.action-primary{background:#4C83CB!important;color:#FFFFFF!important;border:1px solid #4C83CB!important}
+    .btn-dark:hover{background:#3C74BA!important;border-color:#3C74BA!important}
+    .btn-soft{background:#24344C!important;color:#E6EFF9!important;border-color:#364B66!important}
+    .btn-outline{background:transparent!important;color:#DCE8F7!important;border-color:#627D9E!important}
+    .modepill button.active,.opportunity-tab.active{background:#4C83CB!important;color:#FFFFFF!important;border-color:#4C83CB!important}
+    .bottomnav{background:#101B2B!important;border-top-color:#30445E!important}
+    .bottomnav button{color:#A8BCD3!important}
+    .bottomnav button.active{color:#B9D5FA!important;border-top-color:#4C83CB!important;background:#1B304B!important;text-shadow:none!important}
+    .notify-count{background:#4C83CB!important;color:#FFFFFF!important;border-color:#24344C!important}
+    .job-image{background:linear-gradient(125deg,#20324B,#111F32)!important;border-bottom-color:#3D6697!important}
+    .job-badge{border-color:#607FA7!important;background:#243854!important;color:#EDF4FF!important}
+    .feed-progress span.active,.funnel-bar>span,.growth-stage-bar span{background:#4C83CB!important}
+    .message-bubble.mine{background:#355F98!important;color:#FFFFFF!important}
+    .chip:not(.good),.pill.soft,.notice,.match-reason,.why{background:#20324A!important;color:#E1ECF9!important;border-color:#39516F!important}
+    .form-card,.card:not(.dark),.sheet,.plan-card,.commercial-stat,.admin-stat,.admin-row,
+    .analytics-panel,.analytics-kpi,.growth-kpi,.growth-section,.v24-panel,.v24-kpi,
+    .compliance-kpi,.compliance-section,.readiness-check,.launch-kpi,.safety-card,.metric-card{
+      box-shadow:none!important;background:#142033!important;color:#EDF3FA!important;border-color:#344760!important;
+    }
+    .plan-card.current{border-color:#6D9AD3!important}
+    .form-card :is(h1,h2,h3,h4,strong),.card:not(.dark) :is(h1,h2,h3,h4,strong),
+    .sheet :is(h1,h2,h3,h4,strong),.plan-card :is(h1,h2,h3,strong){color:#F1F6FC!important}
+    .card .small,.form-card .small,.sheet .small,.plan-card .small,.admin-meta,
+    .settings-identity small,.settings-action small{color:#ACBFD3!important}
+    .form-card :is(input,select,textarea),.sheet :is(input,select,textarea),
+    .card :is(input,select,textarea),input,select,textarea{
+      background:#0F1B2B!important;color:#EDF3FA!important;border-color:#4A607D!important;
+    }
+    input::placeholder,textarea::placeholder{color:#A2B6CC!important}
+    .billing-note{margin:4px 0 14px;color:#B5C5D8;font-size:12px;line-height:1.55}
+    .billing-note a{color:#BFD9FC}
+    /* Explicit analytics typography: overrides inherited brown labels. */
+    .analytics-page,.analytics-page .hero,.analytics-page .title-row{color:#EDF3FA!important}
+    .analytics-kpi,.analytics-panel,.conversion-item,.activity-value,.rank-stat{
+      background:#142033!important;border-color:#344760!important;color:#EDF3FA!important;
+    }
+    .analytics-page :is(.analytics-kpi,.analytics-panel,.conversion-item,.activity-value,.rank-stat,.rank-item,.rank-title,.funnel-item-head)
+      :is(h1,h2,h3,h4,strong,span,small){color:#E8F0FA!important}
+    .analytics-page .analytics-kpi strong,.analytics-page .conversion-item strong,
+    .analytics-page .activity-value strong,.analytics-page .rank-stat strong{color:#F5F8FC!important}
+    .analytics-page .analytics-kpi span,.analytics-page .panel-sub,.analytics-page .conversion-item span,
+    .analytics-page .activity-value span,.analytics-page .rank-stat span,
+    .analytics-page .rank-title small,.analytics-page .activity-date,
+    .analytics-page .analytics-note,.analytics-page .analytics-footnote{
+      color:#B5C6D9!important;
+    }
+    .analytics-page .funnel-item-head,.analytics-page .funnel-item-head span,
+    .analytics-page .rank-title{color:#EDF3FA!important}
+    .analytics-page .rank-item{border-color:#30445E!important}
+    .analytics-page .funnel-bar{background:#263950!important}
+    .analytics-page .funnel-bar>span{background:#5689CB!important}
+    .analytics-page .analytics-period button{background:#192B41!important;color:#D8E6F5!important;border-color:#405977!important}
+    .analytics-page .analytics-period button.active{background:#4C83CB!important;color:#FFFFFF!important;border-color:#4C83CB!important}
+    .analytics-page .btn-outline{color:#D8E6F5!important;background:transparent!important;border-color:#657D99!important}
+    .analytics-page .analytics-footnote{background:#1B2D43!important;border-color:#344B66!important}
+    .settings-group,.settings-identity{background:#142033!important;border-color:#344760!important;color:#EDF3FA!important}
+    .settings-group h2{background:#1B2C40!important;color:#E8F0FA!important}
+    .settings-action,.settings-identity :is(strong,span){color:#E8F0FA!important}
+    .settings-action .nav-icon{color:#B7D3F5!important}
+    /* Light theme uses the same neutral palette and a single blue accent. */
+    html[data-deas-theme="light"]{
+      --ink:#F4F6F9;--panel:#FFFFFF;--paper:#FFFFFF;--paper-dim:#EDF2F7;
+      --text:#24354B;--muted:#596B81;--muted-on-dark:#596B81;
+      --line-dark:#D5DEE8;--line-light:#D5DEE8;--accent:#356BAB;--accent-ink:#27568F;
+    }
+    html[data-deas-theme="light"] body,html[data-deas-theme="light"] .app,
+    html[data-deas-theme="light"] .topbar,html[data-deas-theme="light"] #content{background:#F4F6F9!important;color:#24354B!important}
+    html[data-deas-theme="light"] .hero{background:#EDF2F8!important;color:#24354B!important;border-color:#D5DEE8!important;border-left-color:#356BAB!important}
+    html[data-deas-theme="light"] .hero :is(h1,h2,p){color:#24354B!important}
+    html[data-deas-theme="light"] .bottomnav{background:#FFFFFF!important;border-color:#D5DEE8!important}
+    html[data-deas-theme="light"] .bottomnav button{color:#586D84!important}
+    html[data-deas-theme="light"] .bottomnav button.active{color:#275C9D!important;background:#ECF2F9!important;border-top-color:#356BAB!important}
+    html[data-deas-theme="light"] .form-card,html[data-deas-theme="light"] .card:not(.dark),
+    html[data-deas-theme="light"] .sheet,html[data-deas-theme="light"] .plan-card,
+    html[data-deas-theme="light"] .analytics-panel,html[data-deas-theme="light"] .analytics-kpi,
+    html[data-deas-theme="light"] :is(.conversion-item,.activity-value,.rank-stat),
+    html[data-deas-theme="light"] :is(.settings-group,.settings-identity){background:#FFFFFF!important;color:#24354B!important;border-color:#D5DEE8!important}
+    html[data-deas-theme="light"] :is(.plan-card,.form-card,.card,.sheet,.analytics-panel,.analytics-kpi,.settings-group)
+      :is(h1,h2,h3,strong){color:#24354B!important}
+    html[data-deas-theme="light"] :is(.analytics-page,.analytics-page .rank-title,.analytics-page .funnel-item-head,.analytics-page .funnel-item-head span){color:#24354B!important}
+    html[data-deas-theme="light"] .analytics-page :is(.analytics-kpi,.analytics-panel,.conversion-item,.activity-value,.rank-stat,.rank-item,.rank-title,.funnel-item-head)
+      :is(h1,h2,h3,h4,strong,span,small){color:#24354B!important}
+    html[data-deas-theme="light"] .analytics-page :is(.analytics-kpi span,.panel-sub,.conversion-item span,.activity-value span,.rank-stat span,.rank-title small,.activity-date,.analytics-note,.analytics-footnote){color:#596B81!important}
+    html[data-deas-theme="light"] .analytics-page .funnel-bar{background:#E4EBF3!important}
+    html[data-deas-theme="light"] .analytics-page .analytics-period button{background:#F1F5F9!important;color:#24354B!important;border-color:#C8D6E4!important}
+    html[data-deas-theme="light"] .analytics-page .analytics-period button.active{background:#356BAB!important;color:#FFFFFF!important;border-color:#356BAB!important}
+    html[data-deas-theme="light"] .analytics-page .btn-outline{color:#27568F!important;background:transparent!important;border-color:#94ABC5!important}
+    html[data-deas-theme="light"] :is(.form-card,.card,.sheet) :is(input,select,textarea),
+    html[data-deas-theme="light"] :is(input,select,textarea){background:#FFFFFF!important;color:#24354B!important;border-color:#B8C8D9!important}
+    html[data-deas-theme="light"] .billing-note{color:#596B81!important}
+    html[data-deas-theme="light"] .billing-note a{color:#275C9D!important}
+    html[data-deas-theme="light"] .btn-outline{color:#27568F!important;border-color:#98ABC2!important}
+    html[data-deas-theme="light"] .chip:not(.good),html[data-deas-theme="light"] :is(.notice,.why,.match-reason){background:#ECF2F8!important;color:#29415F!important;border-color:#D0DEED!important}
+    html[data-deas-theme="light"] :is(.settings-identity small,.settings-action small,.card .small,.form-card .small,.sheet .small,.plan-card .small,.admin-meta){color:#5C7089!important}
+    /* Auth remains light, including for visitors whose stored preference is dark. */
+    html:has(#content .auth-brand) :is(.form-card,.card,.sheet){background:#FFFFFF!important;color:#24354B!important;border-color:#D5DEE8!important}
+    html:has(#content .auth-brand) :is(.form-card,.card,.sheet) :is(label,strong,p,small){color:#24354B!important}
+    html:has(#content .auth-brand) :is(input,select,textarea){background:#FFFFFF!important;color:#24354B!important;border-color:#B8C8D9!important}
+    html:has(#content .auth-brand) .hero{background:#F4F6F9!important;border-color:#D5DEE8!important}
+    html:has(#content .auth-brand) .hero :is(h1,p){color:#24354B!important}
+    html:has(#content .auth-brand) .modepill button{color:#324A65!important}
+    html:has(#content .auth-brand) .modepill button.active{color:#FFFFFF!important}
+
   </style>
   <script>try{document.documentElement.setAttribute('data-deas-theme',localStorage.getItem('deas-theme')==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-deas-theme','dark')}</script>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
@@ -2015,7 +2137,7 @@ function renderAuth(){
       <div class="hero">
         <div class="auth-brand"><img src="/brand/deasjobs-logo.png" alt="Deas Jobs logo"><span>Deas Jobs</span></div>
         <h1>Create your account</h1>
-        <p>Choose your account type.</p>
+        <p>Join as a job seeker or employer.</p>
       </div>
       <div class="section-pad">
         <div class="form-card">
@@ -2030,9 +2152,7 @@ function renderAuth(){
           <input id="authEmail" type="email" placeholder="you@example.com">
           <label>Password</label>
           <input id="authPassword" type="password" placeholder="At least 8 characters">
-          <label>Referral / partner code <span class="small">(optional)</span></label>
-          <input id="authGrowthCode" autocomplete="off" value="${safeText(getGrowthAttribution().referralCode||"")}" placeholder="Referral or partner code">
-          <div class="security-note">Verify your email after creating an account.</div>
+          <div class="security-note">Email verification required.</div>
           <div class="privacy-toggle" style="margin-top:10px">
             <input id="authEligibility" type="checkbox">
             <label for="authEligibility" style="margin:0">
@@ -2100,7 +2220,7 @@ async function doSignup(){
         acceptedPrivacy:Boolean(document.getElementById("authPrivacy")?.checked),
         eligibilityConfirmed:Boolean(document.getElementById("authEligibility")?.checked),
         pilotInviteCode:"",
-        referralCode:document.getElementById("authGrowthCode")?.value.trim() || getGrowthAttribution().referralCode || "",
+        referralCode:getGrowthAttribution().referralCode || "",
         attribution:getGrowthAttribution()
       }
     });
@@ -3991,7 +4111,7 @@ function renderTrend(trend){
         </div>
       `).join("")}
     </div>
-    <div class="analytics-note">Each day shows applications, signups and hires. Hover a bar group for exact values.</div>
+    <div class="analytics-note">Applications, signups and hires by day.</div>
   `;
 }
 
@@ -4074,11 +4194,11 @@ function renderAdminAnalytics(){
         <div class="analytics-kpi"><strong>${analyticsPct(a.rates.applicationToHire)}</strong><span>Application to hire</span></div>
         <div class="analytics-kpi"><strong>${analyticsPct(a.rates.offerAcceptance)}</strong><span>Offer acceptance</span></div>
         <div class="analytics-kpi"><strong>${metricValue(a.kpis.avgDaysToHire," days")}</strong><span>Average time to hire</span></div>
-        <div class="analytics-kpi"><strong>${a.kpis.activeUsers}</strong><span>Active users tracked</span></div>
+        <div class="analytics-kpi"><strong>${a.kpis.activeUsers}</strong><span>Active users</span></div>
       </div>
 
       <section class="analytics-panel">
-        <div class="analytics-panel-head"><div><h2>Recruitment funnel</h2><div class="panel-sub">${analyticsPeriodLabel(a.period.days)}. Each stage is shown on its own line.</div></div></div>
+        <div class="analytics-panel-head"><div><h2>Recruitment funnel</h2><div class="panel-sub">${analyticsPeriodLabel(a.period.days)}. </div></div></div>
         ${renderFunnelStack([{label:"Applications",value:f.applications},{label:"Shortlisted",value:f.shortlisted},{label:"Interview invited",value:f.interviewInvited},{label:"Interview completed",value:f.interviewCompleted},{label:"Offers",value:f.offers},{label:"Offers accepted",value:f.offersAccepted},{label:"Hired",value:f.hired}])}
       </section>
 
@@ -4087,8 +4207,8 @@ function renderAdminAnalytics(){
         ${renderConversionGrid([
           {label:"Apply vs skip decisions",value:analyticsPct(a.rates.swipeRightRate)},
           {label:"Job view to application",value:analyticsPct(a.rates.viewToApply)},
-          {label:"Posting employers getting applicants",value:analyticsPct(a.rates.employerApplicantConversion)},
-          {label:"Posting employers reaching hire",value:analyticsPct(a.rates.employerHireConversion)}
+          {label:"Employers with applicants",value:analyticsPct(a.rates.employerApplicantConversion)},
+          {label:"Employers reaching hire",value:analyticsPct(a.rates.employerHireConversion)}
         ])}
       </section>
 
@@ -4210,7 +4330,7 @@ async function requestPlan(planCode){
   const plan = (state.commercial?.plans || []).find(p=>p.code===planCode);
   openModal(`
     <h3>Request ${plan?.name || cap(planCode)}</h3>
-    <p class="small">Online checkout is not configured for this plan. This sends the request to the Deas Jobs admin commercial queue.</p>
+    <p class="small">This request goes to an administrator.</p>
     <label>Message (optional)</label>
     <textarea id="planRequestMessage" maxlength="1000" placeholder="Tell us what you need this plan for"></textarea>
     <button class="btn btn-dark btn-block" onclick="submitPlanRequest('${planCode}')">Send request</button>
@@ -4261,13 +4381,13 @@ function renderCommercialPlan(){
 
   return `
     <div class="hero">
-      <h1>Employer access</h1>
-      <p>Choose a plan to manage your job listings and applications.</p>
+      <h1>Plans</h1>
+      <p>Post standard or promoted jobs.</p>
     </div>
     <div class="section-pad">
-      ${!billing.enabled ? `<div class="notice"><strong>Payments not yet enabled.</strong> Existing access continues unchanged.</div>` : `<div class="notice">Secure recurring payments through Stripe. Available payment methods appear at checkout.</div>`}
-      ${billing.canManage ? `<button class="btn btn-outline btn-block" onclick="manageEmployerBilling()">Manage subscription, invoices & payment methods</button>` : ''}
-      <button class="btn btn-outline btn-block" onclick="restoreStripeSubscription()">Restore paid subscription</button>
+      ${!billing.enabled ? `<p class="billing-note">Paid plans are not available yet.</p>` : `<p class="billing-note">Plans renew monthly until cancelled. Pay securely with Stripe. <a href="/terms.html#billing" target="_blank" rel="noopener">Billing terms</a></p>`}
+      ${billing.canManage ? `<button class="btn btn-outline btn-block" onclick="manageEmployerBilling()">Manage subscription</button>` : ''}
+      <button class="btn btn-outline btn-block" onclick="restoreStripeSubscription()">Restore subscription</button>
       ${billing.subscription ? `<div class="small" style="padding:8px">Stripe status: ${safeText(billing.subscription.status||'Unknown')}${billing.subscription.cancelAtPeriodEnd?' · Cancels at period end':''}</div>` : ''}
       <div class="plan-card current">
         <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
@@ -4275,7 +4395,7 @@ function renderCommercialPlan(){
             <span class="commercial-badge">${a.status==='trial'?'Trial':cap(a.status||'active')}</span>
             <h2 style="margin:8px 0 2px">${a.planName || cap(a.planCode || 'free')}</h2>
             <div class="plan-price">${commercialPrice(a)}</div>
-            <div class="small">${a.planDescription || ''}</div>
+            
           </div>
           <div class="small" style="text-align:right">${commercialEndLabel(a.accessEndsAt)}</div>
         </div>
@@ -4283,23 +4403,17 @@ function renderCommercialPlan(){
         <div style="margin-top:12px"><strong>${u.featuredJobs || 0} / ${a.featuredJobLimit < 0 ? 'Unlimited' : a.featuredJobLimit} promoted jobs</strong><div class="usage-meter"><span style="width:${planUsagePercent(u.featuredJobs,a.featuredJobLimit)}%"></span></div></div>
       </div>
       ${pending ? `<div class="notice"><strong>Access request pending:</strong> ${pending.requestedPlanName}. Deas Jobs admin will review it.</div>` : ''}
-      <div class="title-row"><h2>Available plans</h2><span>Monthly pricing</span></div>
+      <div class="title-row"><h2>Compare plans</h2><span>Per month</span></div>
       <div class="plan-grid">
         ${(c.plans || []).filter(p=>p.isPublic || p.code===a.planCode).map(plan=>`
           <div class="plan-card ${plan.code===a.planCode?'current':''}">
             <strong>${plan.name}</strong>
             <div class="plan-price" style="font-size:19px;margin:6px 0">${commercialPrice(plan)}</div>
-            <div class="small">${plan.description || ''}</div>
+            
             <div class="chips"><span class="chip">${plan.activeJobLimit < 0 ? 'Unlimited' : Math.max(0,plan.activeJobLimit-plan.featuredJobLimit)} standard jobs</span><span class="chip">${plan.featuredJobLimit < 0 ? 'Unlimited' : plan.featuredJobLimit} promoted</span></div>
             ${plan.code===a.planCode ? `<button class="btn btn-soft btn-block" disabled>Current access</button>` : plan.isPublic && billing.enabled && plan.priceMode==='fixed' && Number(plan.monthlyPriceCents)>0 ? `<button class="btn btn-dark btn-block" onclick="startEmployerCheckout('${plan.code}')">Subscribe to ${safeText(plan.name)}</button>` : plan.isPublic && plan.priceMode==='free' ? `<button class="btn btn-dark btn-block" ${pending?'disabled':''} onclick="requestPlan('${plan.code}')">Request ${safeText(plan.name)}</button>` : `<button class="btn btn-soft btn-block" disabled>${billing.enabled?'Not currently available':'Coming soon'}</button>`}
           </div>`).join('')}
       </div>
-      <div class="title-row"><h2>Access or referral code</h2><span>Optional</span></div>
-      <div class="form-card"><input id="commercialCode" placeholder="Enter code"><button class="btn btn-dark btn-block" style="margin-top:8px" onclick="applyCommercialCode()">Apply code</button></div>
-      <div class="title-row"><h2>Your referral code</h2><span>${c.referralCount || 0} referrals</span></div>
-      <div class="card"><strong style="font-size:18px">${c.referralCode || 'Not available'}</strong><div class="small">Share this with another employer. The free launch does not provide cash, credit, points or other financial rewards.</div></div>
-      <div class="title-row"><h2>Access history</h2><span>${(c.history||[]).length}</span></div>
-      ${(c.history||[]).length ? (c.history||[]).slice(0,10).map(h=>`<div class="admin-row"><strong>${cap(String(h.eventType||'').replaceAll('_',' '))}</strong><div class="admin-meta">${h.description || ''}<br>${formatTimelineDate(h.createdAt)}</div></div>`).join('') : `<div class="notice">No access changes yet.</div>`}
     </div>`;
 }
 
@@ -4368,7 +4482,7 @@ function openPlanEditor(code){
       <option value="unset" ${p.priceMode==='unset'?'selected':''}>Not available</option>
     </select>
     <label>Monthly price (€)</label><input id="planEditAmount" type="number" min="0.50" max="1000000" step="0.01" value="${Number(p.monthlyPriceCents||0)/100}" ${p.priceMode==='fixed'?'':'disabled'}>
-    <div class="small">Prices shown in EUR. This changes prices for new checkouts only.</div>
+    <div class="small">Prices shown in EUR. New subscriptions only.</div>
     <div class="two-col"><div><label>Total job limit (standard + promoted, -1 unlimited)</label><input id="planEditJobs" type="number" min="-1" value="${p.activeJobLimit}"></div><div><label>Promoted job limit (-1 unlimited)</label><input id="planEditFeatured" type="number" min="-1" value="${p.featuredJobLimit}"></div></div>
     <div class="privacy-toggle"><input id="planEditPublic" type="checkbox" ${p.isPublic?'checked':''}><label for="planEditPublic" style="margin:0">Employers can request this access tier</label></div>
     <button class="btn btn-dark btn-block" onclick="saveCommercialPlan('${p.code}')">Save access tier</button>`);
@@ -4485,7 +4599,7 @@ function renderAdminCommercial(){
       ${(c.requests||[]).filter(r=>r.status==='pending').map(r=>`<div class="admin-row"><strong>${r.companyName||r.name||r.email}</strong><div class="admin-meta">Requests ${r.requestedPlanName} · ${formatTimelineDate(r.createdAt)}${r.message?`<br>${r.message}`:''}</div><button class="btn btn-dark btn-block" style="margin-top:8px" onclick="openPlanRequestReview('${r.id}')">Review request</button></div>`).join('') || `<div class="notice">No pending upgrade requests.</div>`}
 
       <div class="title-row"><h2>Employer plans</h2><span>${(c.employers||[]).length}</span></div>
-      ${(c.employers||[]).map(e=>`<div class="admin-row"><div style="display:flex;justify-content:space-between;gap:10px"><div><strong>${e.companyName||e.name||e.email}</strong><div class="admin-meta">${e.email}<br>${e.planName||cap(e.planCode||'free')} · ${cap(e.status||'active')}${e.accessEndsAt?` · ends ${formatTimelineDate(e.accessEndsAt)}`:''}<br>${Math.max(0,(e.activeJobs||0)-(e.featuredJobs||0))}/${e.activeJobLimit<0?'Unlimited':Math.max(0,(e.activeJobLimit||0)-(e.featuredJobLimit||0))} standard jobs · ${e.featuredJobs||0}/${e.featuredJobLimit<0?'Unlimited':e.featuredJobLimit||0} promoted · ${e.referralCount||0} referrals</div></div><span class="commercial-badge">${e.planName||cap(e.planCode||'free')}</span></div><button class="btn btn-outline btn-block" style="color:var(--ink);border-color:var(--line-light);margin-top:8px" onclick="openEmployerPlanAdmin('${e.id}')">Manage plan</button></div>`).join('')}
+      ${(c.employers||[]).map(e=>`<div class="admin-row"><div style="display:flex;justify-content:space-between;gap:10px"><div><strong>${e.companyName||e.name||e.email}</strong><div class="admin-meta">${e.email}<br>${e.planName||cap(e.planCode||'free')} · ${cap(e.status||'active')}${e.accessEndsAt?` · ends ${formatTimelineDate(e.accessEndsAt)}`:''}<br>${Math.max(0,(e.activeJobs||0)-(e.featuredJobs||0))}/${e.activeJobLimit<0?'Unlimited':Math.max(0,(e.activeJobLimit||0)-(e.featuredJobLimit||0))} standard jobs · ${e.featuredJobs||0}/${e.featuredJobLimit<0?'Unlimited':e.featuredJobLimit||0} promoted · </div></div><span class="commercial-badge">${e.planName||cap(e.planCode||'free')}</span></div><button class="btn btn-outline btn-block" style="color:var(--ink);border-color:var(--line-light);margin-top:8px" onclick="openEmployerPlanAdmin('${e.id}')">Manage plan</button></div>`).join('')}
 
       <div class="title-row"><h2>Promo codes</h2><span>${(c.promos||[]).filter(p=>p.active).length} active</span></div>
       <div class="form-card">
@@ -4496,8 +4610,6 @@ function renderAdminCommercial(){
       </div>
       ${(c.promos||[]).map(p=>`<div class="admin-row"><div style="display:flex;justify-content:space-between;gap:10px"><div><strong>${p.code}</strong><div class="admin-meta">${p.planName} · ${p.durationDays} days · ${p.redemptionCount}/${p.maxRedemptions??'∞'} used${p.expiresAt?` · expires ${formatTimelineDate(p.expiresAt)}`:''}</div></div><span class="pill ${p.active?'good':'soft'}">${p.active?'Active':'Inactive'}</span></div><button class="btn btn-outline btn-block" style="color:var(--ink);border-color:var(--line-light);margin-top:8px" onclick="togglePromo('${p.id}',${Boolean(p.active)})">${p.active?'Deactivate':'Activate'}</button></div>`).join('') || `<div class="notice">No promo codes yet.</div>`}
 
-      <div class="title-row"><h2>Recent access history</h2><span>${(c.history||[]).length}</span></div>
-      ${(c.history||[]).slice(0,20).map(h=>`<div class="admin-row"><strong>${h.companyName||h.email}</strong><div class="admin-meta">${cap(String(h.eventType||'').replaceAll('_',' '))} · ${h.description||''}<br>${formatTimelineDate(h.createdAt)}</div></div>`).join('') || `<div class="notice">No commercial history yet.</div>`}
     </div>
   `;
 }
@@ -4873,7 +4985,7 @@ function renderAdminHome(){
   return `
     <div class="hero">
       <h1>Deas Jobs Admin</h1>
-      <p>Review businesses, users and live job listings from one place.</p>
+      <p>Manage users, employers and jobs.</p>
     </div>
     <div class="section-pad">
       <div class="admin-grid">
@@ -4885,23 +4997,23 @@ function renderAdminHome(){
       </div>
 
       <div class="title-row"><h2>Growth</h2><button class="btn btn-outline" onclick="setTab('admin-growth')">Open growth</button></div>
-      <div class="card dark" style="margin-bottom:12px"><div class="small" style="color:#d8d2c5">Track acquisition, referrals, partners, campaigns, employer leads and geographic expansion.</div></div>
+      <div class="card dark" style="margin-bottom:12px"><div class="small" style="color:#d8d2c5">Campaigns, leads and growth.</div></div>
 
 
 
       <div class="title-row"><h2>Legal & compliance</h2><button class="btn btn-outline" onclick="setTab('admin-compliance')">Open workspace</button></div>
-      <div class="card dark" style="margin-bottom:12px"><div class="small" style="color:#d8d2c5">Track controller details, GDPR rights requests, processors, retention, incidents and pre-launch legal review.</div></div>
+      <div class="card dark" style="margin-bottom:12px"><div class="small" style="color:#d8d2c5">Privacy requests, policies and compliance.</div></div>
 
 
       <div class="title-row"><h2>Risk controls</h2><button class="btn btn-outline" onclick="setTab('admin-risk')">Open risk</button></div>
-      <div class="card dark" style="margin-bottom:12px"><div class="small" style="color:#d8d2c5">Review behavioural risk flags and reported application messages. Flags support human review rather than automated hiring decisions.</div></div>
+      <div class="card dark" style="margin-bottom:12px"><div class="small" style="color:#d8d2c5">Review safety reports and risk flags.</div></div>
 
       <div class="title-row"><h2>Launch readiness</h2><button class="btn btn-outline" onclick="setTab('admin-launch')">Run preflight</button></div>
-      <div class="card dark" style="margin-bottom:12px"><div class="small" style="color:#cbd5e1">Review production configuration, data integrity and launch readiness.</div></div>
+      <div class="card dark" style="margin-bottom:12px"><div class="small" style="color:#cbd5e1">Check launch readiness.</div></div>
 
       <div class="title-row"><h2>Performance</h2><button class="btn btn-outline" onclick="setTab('admin-analytics')">Open analytics</button></div>
       <div class="card dark" style="margin-bottom:12px">
-        <div class="small" style="color:#cbd5e1">Track signup, profile completion, job activity, recruitment conversion and hires in one dashboard.</div>
+        <div class="small" style="color:#cbd5e1">Users, applications and hires.</div>
       </div>
 
       <div class="title-row"><h2>Account mix</h2><span>Current</span></div>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#F3F7FD">
+  <meta name="theme-color" content="#0D1523">
   <meta name="robots" content="index,follow">
   <title>Contact us | Deas Jobs</title>
   <meta name="description" content="Contact the Deas Jobs team by email or phone for help with accounts, job listings or work experience opportunities.">
@@ -29,6 +29,12 @@
     footer{border-top:1px solid rgba(45,123,255,.35);padding-top:18px;display:flex;gap:16px;flex-wrap:wrap;font-size:13px}
     footer a{color:var(--muted)}
     @media(max-width:560px){.contact-grid{grid-template-columns:1fr}h1{margin-top:24px}.contact-card{padding:16px}}
+
+    :root{color-scheme:dark;--bg:#0D1523;--card:#142033;--blue:#4C83CB;--cyan:#AFCBF0;--text:#EDF3FA;--muted:#B0C1D4}
+    html,body{background:var(--bg);color:var(--text)}
+    header,footer{border-color:#34465F}.nav-link{color:#EDF3FA;border-color:#657F9F}
+    .contact-card{border-color:#34465F}.contact-card h2{color:#B6D1F4}
+
   </style>
   <script defer src="/i18n.js"></script>
 </head>
@@ -40,13 +46,13 @@
     </header>
     <main>
       <h1>Contact us</h1>
-      <p class="intro">Need help with Deas Jobs? Contact our team directly.</p>
+      <p class="intro">Questions about accounts, jobs or payments? Contact us.</p>
       <div class="contact-grid">
         <section class="contact-card"><h2>Email</h2><a href="mailto:deasjobscontact@gmail.com">deasjobscontact@gmail.com</a><p>Email our team</p></section>
         <section class="contact-card"><h2>Phone</h2><a href="tel:+353892153926">089 215 3926</a><p>Call us</p></section>
       </div>
     </main>
-    <footer><a href="/">Home</a><a href="/jobs">Browse jobs</a><a href="/login.html">Log in</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></footer>
+    <footer><a href="/">Home</a><a href="/jobs">Browse jobs</a><a href="/login.html">Log in</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms &amp; billing</a></footer>
   </div>
 </body>
 </html>
