@@ -106,7 +106,7 @@ async function checkout(context){
     stage='billing_customer';
     const existing=await context.env.DB.prepare('SELECT stripe_customer_id AS id FROM billing_customers WHERE employer_id=?').bind(user.id).first();
     const v={
-      'mode':'subscription','success_url':`${ORIGIN}/login.html?billing=success`,
+      'mode':'subscription','success_url':`${ORIGIN}/login.html?billing=success&session_id={CHECKOUT_SESSION_ID}`,
       'cancel_url':`${ORIGIN}/login.html?billing=cancelled`,
       'client_reference_id':user.id,
       'line_items[0][price_data][currency]':'eur',
@@ -138,6 +138,75 @@ async function checkout(context){
     if(!session.url || !session.url.startsWith('https://checkout.stripe.com/'))return err('Payment provider did not return a checkout page',502);
     return respond({url:session.url});
   }catch(e){return checkoutFailure(e,stage);}
+}
+
+// v25.28: Reconcile an existing payment. This endpoint NEVER creates a charge.
+// A verified Stripe Checkout Session is the strong immediate source; for an
+// earlier purchase without a return session ID, search the Stripe subscription
+// metadata created by our checkout request. Stripe search is eventually consistent.
+async function reconcile(context){
+  const {user,error}=await requireUser(context,'employer');if(error)return error;
+  if(!context.env.STRIPE_SECRET_KEY)return err('Stripe is not configured',503);
+  const body=await context.request.json().catch(()=>({}));
+  const sessionId=text(body?.sessionId).trim();
+  const env=context.env;
+  let eligible=[];
+  try{
+    if(sessionId){
+      if(!/^cs_(?:test_|live_)[A-Za-z0-9_]{5,180}$/.test(sessionId))return err('Invalid Stripe Checkout Session ID',400);
+      const session=await stripe(env,`/checkout/sessions/${encodeURIComponent(sessionId)}`);
+      if(session.mode!=='subscription' || session.status!=='complete')return err('This checkout has not completed',409);
+      if(session.client_reference_id!==user.id || session.metadata?.employer_id!==user.id)return err('This checkout belongs to another account',403);
+      const subId=typeof session.subscription==='string'?session.subscription:session.subscription?.id;
+      if(!subId)return err('Stripe has not created a subscription for this checkout yet',409);
+      const sub=await stripe(env,`/subscriptions/${encodeURIComponent(subId)}`);
+      const sessionCustomer=typeof session.customer==='string'?session.customer:session.customer?.id;
+      const subCustomer=typeof sub.customer==='string'?sub.customer:sub.customer?.id;
+      if(!sessionCustomer || sessionCustomer!==subCustomer)return err('Stripe customer mismatch',409);
+      eligible=[sub];
+    }else{
+      // For an older completed checkout, the original return URL lacked session_id.
+      // Search only this user's subscription metadata, never by email alone.
+      const query=`metadata['employer_id']:'${user.id.replace(/[^A-Za-z0-9_-]/g,'')}'`;
+      const search=await stripe(env,`/subscriptions/search?query=${encodeURIComponent(query)}&limit=30`);
+      eligible=Array.isArray(search.data)?search.data:[];
+    }
+    const matching=eligible.filter(sub=>
+      sub && sub.object==='subscription' &&
+      sub.metadata?.employer_id===user.id &&
+      typeof sub.metadata?.plan_code==='string' &&
+      allowedStatuses.has(sub.status) &&
+      typeof sub.id==='string' &&
+      (typeof sub.customer==='string'||typeof sub.customer?.id==='string'));
+    if(matching.length===0)return err('No active subscription found yet. Check the Stripe test subscription and webhook deliveries; do not purchase again.',404);
+    // Never choose between multiple paid subscriptions silently: duplicate billing risk.
+    if(matching.length>1)return err('Multiple active Stripe subscriptions exist. Review duplicate subscriptions in Stripe before restoring access.',409);
+    const sub=matching[0];
+    const customerId=typeof sub.customer==='string'?sub.customer:sub.customer.id;
+    // Refuse to map an existing Stripe customer to a different employer.
+    const mapped=await env.DB.prepare('SELECT employer_id AS employerId FROM billing_customers WHERE stripe_customer_id=?').bind(customerId).first();
+    if(mapped && mapped.employerId!==user.id)return err('Stripe customer belongs to a different account',403);
+    const prior=await env.DB.prepare('SELECT stripe_customer_id AS id FROM billing_customers WHERE employer_id=?').bind(user.id).first();
+    if(prior?.id && prior.id!==customerId){
+      const other=await env.DB.prepare(`SELECT stripe_subscription_id FROM billing_subscriptions
+        WHERE employer_id=? AND stripe_customer_id<>? AND status IN ('active','trialing') LIMIT 1`).bind(user.id,customerId).first();
+      if(other)return err('Another Stripe subscription is already linked to this employer. Contact support before proceeding.',409);
+      await env.DB.prepare('UPDATE billing_customers SET stripe_customer_id=? WHERE employer_id=?').bind(customerId,user.id).run();
+    }
+    // syncSubscription verifies that plan_code exists and that access is active.
+    await syncSubscription(env,sub);
+    const account=await env.DB.prepare('SELECT plan_code AS planCode, source FROM employer_commercial_accounts WHERE employer_id=?').bind(user.id).first();
+    if(account?.source!=='stripe' || account.planCode!==sub.metadata.plan_code){
+      return err('Stripe subscription was found, but Deas Jobs could not activate the plan. Check Cloudflare billing logs.',503);
+    }
+    return respond({ok:true,planCode:account.planCode,status:sub.status});
+  }catch(e){
+    const ref=crypto.randomUUID().slice(0,12);
+    console.error('Deas Jobs billing reconciliation failed',JSON.stringify({reference:ref,
+      stripeStatus:e?.stripeStatus||null,stripeCode:e?.stripeCode||null,
+      message:String(e?.message||'Unknown').replace(/(?:sk|pk)_(?:live|test)_[a-zA-Z0-9]+|whsec_[a-zA-Z0-9]+/g,'[redacted]').slice(0,280)}));
+    return respond({error:`Could not verify the Stripe subscription. Check Cloudflare billing logs. Reference: ${ref}`,reference:ref},503);
+  }
 }
 async function portal(context){
   const {user,error}=await requireUser(context,'employer');if(error)return error;
@@ -222,7 +291,7 @@ async function webhook(context){
     }
     await env.DB.prepare('UPDATE billing_webhook_events SET processed=1 WHERE stripe_event_id=?').bind(event.id).run();
     return respond({received:true});
-  }catch(e){return err('Webhook processing failed',500);}
+  }catch(e){console.error('Deas Jobs billing webhook failure',JSON.stringify({type:event.type,code:e?.stripeCode||null,message:String(e?.message||'Processing error').slice(0,240)}));return err('Webhook processing failed',500);}
 }
 async function diagnostics(context){
   const {error}=await requireAdmin(context);if(error)return error;
@@ -287,6 +356,7 @@ export async function onRequestPost(context){
   if(p==='webhook')return webhook(context);
   if(p==='checkout')return checkout(context);
   if(p==='portal')return portal(context);
+  if(p==='reconcile')return reconcile(context);
   if(p==='admin')return adminSave(context);
   return err('Not found',404);
 }

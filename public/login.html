@@ -1857,6 +1857,15 @@ async function boot(){
 
   if(state.user) await loadPushConfig();
   render();
+  const checkoutReturn=new URLSearchParams(location.search);
+  if(checkoutReturn.get('billing')==='success' && state.user && state.mode==='employer'){
+    const sessionId=checkoutReturn.get('session_id') || '';
+    // Keep the result URL from causing duplicate reconciliation on refresh.
+    history.replaceState({},'',location.pathname);
+    state.tab='billing';
+    render();
+    await restoreStripeSubscription(sessionId);
+  }
   refreshInstallUi();
   if(state.user) trackAnalytics("app_open");
 
@@ -4152,6 +4161,20 @@ async function manageEmployerBilling(){
     location.assign(result.url);
   }catch(e){toast(e.message||'Could not open billing portal');}
 }
+
+async function restoreStripeSubscription(sessionId=''){
+  try{
+    const result=await api('/api/billing/reconcile',{method:'POST',body:{sessionId}});
+    await loadBootstrap();
+    state.billing=await api('/api/billing/status');
+    render();
+    toast(`Subscription restored: ${cap(result.planCode || 'paid')}`);
+    return true;
+  }catch(e){
+    toast(e.message || 'Could not verify subscription');
+    return false;
+  }
+}
 async function fetchBillingStatus(){
   try{state.billing=await api('/api/billing/status');}catch(e){state.billing={enabled:false,error:e.message};}
   render();
@@ -4244,6 +4267,7 @@ function renderCommercialPlan(){
     <div class="section-pad">
       ${!billing.enabled ? `<div class="notice"><strong>Payments not yet enabled.</strong> Existing access continues unchanged.</div>` : `<div class="notice">Secure recurring payments through Stripe. Available payment methods appear at checkout.</div>`}
       ${billing.canManage ? `<button class="btn btn-outline btn-block" onclick="manageEmployerBilling()">Manage subscription, invoices & payment methods</button>` : ''}
+      <button class="btn btn-outline btn-block" onclick="restoreStripeSubscription()">Restore paid subscription</button>
       ${billing.subscription ? `<div class="small" style="padding:8px">Stripe status: ${safeText(billing.subscription.status||'Unknown')}${billing.subscription.cancelAtPeriodEnd?' · Cancels at period end':''}</div>` : ''}
       <div class="plan-card current">
         <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
