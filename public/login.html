@@ -1280,6 +1280,99 @@
     html:has(#content .auth-brand) .modepill button{color:#324A65!important}
     html:has(#content .auth-brand) .modepill button.active{color:#FFFFFF!important}
 
+
+    /* v25.31 — charcoal / slate refresh, minimal accent colour. */
+    :root{
+      --ink:#15191F;--panel:#20262E;--paper:#20262E;--paper-dim:#29313A;
+      --text:#F0F2F4;--muted:#B7C0C9;--muted-on-dark:#B7C0C9;
+      --line-dark:#3D4853;--line-light:#444F5A;
+      --accent:#536F80;--accent-ink:#D1E0E7;--accent-tint:#293A44;
+      --sharp-border:#3D4853;
+    }
+    html[data-deas-theme="dark"] :is(body,.app,.topbar,#content){background:#15191F!important;color:#F0F2F4!important}
+    html[data-deas-theme="dark"] .topbar{border-color:#37414A!important}
+    html[data-deas-theme="dark"] .hero{background:#20262E!important;border-color:#404B56!important;border-left-color:#667F8D!important;color:#F0F2F4!important}
+    html[data-deas-theme="dark"] .hero :is(h1,h2,p){color:#ECF0F2!important}
+    html[data-deas-theme="dark"] .hero p{color:#BAC5CD!important}
+    .btn-dark,.action-primary{background:#536F80!important;border-color:#536F80!important;color:#FFFFFF!important}
+    .btn-dark:hover{background:#496577!important;border-color:#496577!important}
+    .btn-soft{background:#2A323B!important;border-color:#44515D!important;color:#E9EDF0!important}
+    html[data-deas-theme="dark"] .btn-outline{background:transparent!important;color:#D8E0E6!important;border-color:#657684!important}
+    .modepill button.active,.opportunity-tab.active{background:#536F80!important;color:#FFFFFF!important;border-color:#536F80!important}
+    .bottomnav{background:#191F26!important;border-color:#3D4853!important}
+    .bottomnav button{color:#C0CBD3!important}
+    .bottomnav button.active{background:#2A343D!important;color:#F4F7F9!important;border-top-color:#748B99!important}
+    .notify-count{background:#536F80!important;border-color:#29313A!important}
+    .job-image{background:linear-gradient(125deg,#323E47,#1C252D)!important;border-bottom-color:#536F80!important}
+    .job-badge{background:#303C46!important;border-color:#556977!important;color:#E8EEF1!important}
+    .feed-progress span.active,.funnel-bar>span,.growth-stage-bar span{background:#6A8594!important}
+    .message-bubble.mine{background:#3D596A!important}
+    html[data-deas-theme="dark"] :is(.chip:not(.good),.pill.soft,.notice,.match-reason,.why){background:#2B353E!important;color:#E5EAED!important;border-color:#4B5A66!important}
+    html[data-deas-theme="dark"] :is(.form-card,.card:not(.dark),.sheet,.plan-card,.commercial-stat,.admin-stat,.admin-row,.analytics-panel,.analytics-kpi,.growth-kpi,.growth-section,.v24-panel,.v24-kpi,.referral-card,.conversion-item,.activity-value,.rank-stat,.settings-group,.settings-identity,.metric-card,.safety-card){background:#20262E!important;color:#F0F2F4!important;border-color:#404B56!important}
+    html[data-deas-theme="dark"] :is(.form-card,.card:not(.dark),.sheet,.plan-card,.analytics-panel,.settings-group) :is(h1,h2,h3,h4,strong){color:#F3F5F6!important}
+    html[data-deas-theme="dark"] :is(.form-card,.sheet,.card) :is(input,select,textarea),html[data-deas-theme="dark"] :is(input,select,textarea){background:#171D24!important;color:#EFF3F5!important;border-color:#55636E!important}
+    html[data-deas-theme="dark"] :is(input,textarea)::placeholder{color:#A8B5C0!important}
+    html[data-deas-theme="dark"] .settings-group h2{background:#2D353E!important;color:#F2F4F6!important}
+    html[data-deas-theme="dark"] .settings-action .nav-icon{color:#BACBD5!important}
+    html[data-deas-theme="dark"] .analytics-page :is(.analytics-kpi,.analytics-panel,.conversion-item,.activity-value,.rank-stat){background:#20262E!important;border-color:#414C56!important}
+    html[data-deas-theme="dark"] .analytics-page .analytics-footnote{background:#28323B!important;border-color:#495661!important}
+    html[data-deas-theme="dark"] .analytics-page .funnel-bar{background:#343F48!important}
+    html[data-deas-theme="dark"] .analytics-page .funnel-bar>span{background:#6A8594!important}
+    html[data-deas-theme="dark"] .analytics-page .analytics-period button{background:#29323A!important;border-color:#536370!important;color:#ECF1F4!important}
+    html[data-deas-theme="dark"] .analytics-page .analytics-period button.active{background:#536F80!important;border-color:#536F80!important;color:#FFFFFF!important}
+    html[data-deas-theme="dark"] .job-card,html[data-deas-theme="dark"] .job-card .job-body{background:#20262E!important;color:#F0F2F4!important;border-color:#46525D!important}
+    html[data-deas-theme="dark"] .job-card .metric{background:#2A343C!important;border-color:#485864!important;color:#F2F5F7!important}
+    html[data-deas-theme="dark"] .job-card .metric small{color:#BCC9D2!important}
+    html[data-deas-theme="dark"] .job-card .why{background:#303D46!important;border-color:#4C5F6B!important;color:#E8EDF0!important}
+    html[data-deas-theme="dark"] :is(.feed-wrap,.filter-bar) :is(input,select,textarea){background:#1B232A!important;border-color:#52616D!important;color:#EFF3F5!important}
+    .swipe-employer-logo{border-color:#566774!important;background:#222A32!important}
+    .photo-adjust-panel{background:#1D242B!important;border-color:#526979!important}
+    input:focus,select:focus,textarea:focus{border-color:#6D8795!important;box-shadow:0 0 0 2px rgba(109,135,149,.17)!important}
+    :is(button,a,input,select,textarea):focus-visible{outline-color:#91ADBB!important}
+    /* 11 Admin destinations: 3 compact rows, no scroll within the navigation. */
+    .bottomnav.admin-nav{grid-template-columns:repeat(4,minmax(0,1fr))!important;max-height:none!important;overflow:visible!important}
+    .bottomnav.admin-nav button{font-size:10px;padding:8px 2px 6px}
+    #content.admin-nav-space{padding-bottom:182px}
+    @media(max-width:380px){.bottomnav.admin-nav{grid-template-columns:repeat(4,minmax(0,1fr))!important}#content.admin-nav-space{padding-bottom:182px}}
+    /* Light: almost white surfaces, neutral borders, one low-saturation accent. */
+    html[data-deas-theme="light"]{
+      --ink:#F5F6F7;--panel:#FFFFFF;--paper:#FFFFFF;--paper-dim:#EDF0F2;
+      --text:#28333B;--muted:#65727C;--muted-on-dark:#65727C;
+      --line-dark:#D6DDE2;--line-light:#D6DDE2;--accent:#405F73;--accent-ink:#405F73;--accent-tint:#E7EDF0;
+      --sharp-border:#D1D8DE;
+    }
+    html[data-deas-theme="light"] :is(body,.app,.topbar,#content){background:#F5F6F7!important;color:#28333B!important}
+    html[data-deas-theme="light"] .topbar{border-color:#D7DDE2!important}
+    html[data-deas-theme="light"] .hero{background:#EDF0F2!important;border-color:#D4DCE1!important;border-left-color:#567688!important;color:#28333B!important}
+    html[data-deas-theme="light"] .hero :is(h1,h2,p){color:#28333B!important}
+    html[data-deas-theme="light"] .btn-dark,html[data-deas-theme="light"] .action-primary{background:#405F73!important;border-color:#405F73!important;color:#FFFFFF!important}
+    html[data-deas-theme="light"] .btn-soft{background:#E7EBEE!important;color:#31404A!important;border-color:#D0D9DF!important}
+    html[data-deas-theme="light"] .btn-outline{color:#405F73!important;border-color:#94A6B1!important}
+    html[data-deas-theme="light"] .bottomnav{background:#FFFFFF!important;border-color:#D6DDE2!important}
+    html[data-deas-theme="light"] .bottomnav button{color:#5C6E79!important}
+    html[data-deas-theme="light"] .bottomnav button.active{background:#E6ECEF!important;border-top-color:#536F80!important;color:#405F73!important}
+    html[data-deas-theme="light"] :is(.form-card,.card:not(.dark),.sheet,.plan-card,.commercial-stat,.admin-stat,.admin-row,.analytics-panel,.analytics-kpi,.growth-kpi,.growth-section,.v24-panel,.v24-kpi,.conversion-item,.activity-value,.rank-stat,.settings-group,.settings-identity,.metric-card,.safety-card){background:#FFFFFF!important;color:#28333B!important;border-color:#D6DDE2!important}
+    html[data-deas-theme="light"] .job-card,html[data-deas-theme="light"] .job-card .job-body{background:#FFFFFF!important;color:#28333B!important;border-color:#D6DDE2!important}
+    html[data-deas-theme="light"] .job-card .metric{background:#F0F3F5!important;color:#28333B!important;border-color:#D6DEE3!important}
+    html[data-deas-theme="light"] .job-card .metric small{color:#626F79!important}
+    html[data-deas-theme="light"] .job-card .why{background:#E8EFF2!important;color:#334B59!important;border-color:#C8D7DE!important}
+    html[data-deas-theme="light"] .job-image{background:linear-gradient(145deg,#465E6C,#273640)!important;color:#FFFFFF!important}
+    html[data-deas-theme="light"] .settings-group h2{background:#EEF1F3!important;color:#354651!important}
+    html[data-deas-theme="light"] .settings-action .nav-icon{color:#536F80!important}
+    html[data-deas-theme="light"] :is(.chip:not(.good),.notice,.match-reason,.why){background:#EDF1F3!important;color:#354B59!important;border-color:#D1DDE3!important}
+    html[data-deas-theme="light"] .analytics-page .analytics-period button.active{background:#405F73!important;border-color:#405F73!important;color:#FFFFFF!important}
+    html[data-deas-theme="light"] .analytics-page .funnel-bar{background:#E5EBEF!important}
+    html[data-deas-theme="light"] .analytics-page .funnel-bar>span{background:#678391!important}
+    html[data-deas-theme="light"] :is(input,select,textarea),html[data-deas-theme="light"] :is(.sheet,.form-card,.card) :is(input,select,textarea){background:#FFFFFF!important;color:#28333B!important;border-color:#BECBD3!important}
+    html[data-deas-theme="light"] .modepill button.active,html[data-deas-theme="light"] .opportunity-tab.active{background:#405F73!important;color:#FFFFFF!important;border-color:#405F73!important}
+    /* The sign-in screen stays light, including for visitors who prefer Dark. */
+    html:has(#content .auth-brand) :is(body,.app,.topbar,#content){background:#F5F6F7!important;color:#28333B!important}
+    html:has(#content .auth-brand) :is(.form-card,.card,.sheet){background:#FFFFFF!important;color:#28333B!important;border-color:#D6DDE2!important}
+    html:has(#content .auth-brand) :is(input,select,textarea){background:#FFFFFF!important;color:#28333B!important;border-color:#BECBD3!important}
+    html:has(#content .auth-brand) .hero{background:#F5F6F7!important;border-color:#D6DDE2!important}
+    html:has(#content .auth-brand) .hero :is(h1,p){color:#28333B!important}
+    html:has(#content .auth-brand) .security-note{background:#EDF1F3!important;color:#43535E!important}
+
   </style>
   <script>try{document.documentElement.setAttribute('data-deas-theme',localStorage.getItem('deas-theme')==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-deas-theme','dark')}</script>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
@@ -1929,7 +2022,7 @@ async function loadBootstrap(){
     ? ["feed","work-experience","applications","profile","settings"].includes(state.tab)
     : state.mode==="employer"
       ? ["home","employer-analytics","post","applicants","profile","billing","settings"].includes(state.tab)
-      : ["admin-home","admin-growth","admin-launch","admin-analytics","admin-commercial","admin-risk","admin-compliance","verifications","admin-users","admin-jobs","admin-reports","settings"].includes(state.tab);
+      : ["admin-home","admin-growth","admin-analytics","admin-commercial","admin-risk","verifications","admin-users","admin-jobs","admin-reports","settings"].includes(state.tab);
 
   if(!validTab){
     state.tab = state.mode==="jobseeker" ? "feed" : (state.mode==="employer" ? "home" : "admin-home");
@@ -2009,6 +2102,7 @@ async function boot(){
 }
 
 async function setTab(tab){
+  if(state.mode === "admin" && (tab === "admin-launch" || tab === "admin-compliance")) tab = "admin-home";
   // The employer's standard Post job tab always starts a regular job listing.
   if(tab === "post" && state.mode === "employer") state.postOpportunityKind = "job";
   state.tab = tab;
@@ -2387,7 +2481,7 @@ function renderNav(){
     ? [["feed","Jobs","jobs"],["work-experience","Work experience","experience"],["applications",`Applied${unreadInterviews ? ` (${unreadInterviews})` : ""}`,"applied"],["profile","Profile","profile"],["notifications","Notifications","notifications"],["settings","Settings","settings"]]
     : state.mode==="employer"
       ? [["home","Dashboard","dashboard"],["employer-analytics","Analytics","analytics"],["post","Post job","post"],["applicants","Applicants","applicants"],["billing","Plans","plans"],["profile","Business","business"],["notifications","Alerts","notifications"],["settings","Settings","settings"]]
-      : [["admin-home","Admin","dashboard"],["admin-growth","Growth","growth"],["admin-launch","Launch","launch"],["admin-analytics","Analytics","analytics"],["admin-commercial","Plans","plans"],["admin-risk","Risk","risk"],["admin-compliance","Compliance","compliance"],["admin-reports","Reports","reports"],["verifications","Verify","verify"],["admin-users","Users","users"],["admin-jobs","Jobs","jobs"],["notifications","Notifications","notifications"],["settings","Settings","settings"]];
+      : [["admin-home","Admin","dashboard"],["admin-growth","Growth","growth"],["admin-analytics","Analytics","analytics"],["admin-commercial","Plans","plans"],["admin-risk","Risk","risk"],["admin-reports","Reports","reports"],["verifications","Verify","verify"],["admin-users","Users","users"],["admin-jobs","Jobs","jobs"],["notifications","Notifications","notifications"],["settings","Settings","settings"]];
   nav.style.removeProperty("grid-template-columns");
   nav.style.setProperty("--nav-count", String(items.length));
   nav.classList.toggle("employer-nav", state.mode==="employer");
@@ -5001,15 +5095,13 @@ function renderAdminHome(){
 
 
 
-      <div class="title-row"><h2>Legal & compliance</h2><button class="btn btn-outline" onclick="setTab('admin-compliance')">Open workspace</button></div>
-      <div class="card dark" style="margin-bottom:12px"><div class="small" style="color:#d8d2c5">Privacy requests, policies and compliance.</div></div>
+
 
 
       <div class="title-row"><h2>Risk controls</h2><button class="btn btn-outline" onclick="setTab('admin-risk')">Open risk</button></div>
       <div class="card dark" style="margin-bottom:12px"><div class="small" style="color:#d8d2c5">Review safety reports and risk flags.</div></div>
 
-      <div class="title-row"><h2>Launch readiness</h2><button class="btn btn-outline" onclick="setTab('admin-launch')">Run preflight</button></div>
-      <div class="card dark" style="margin-bottom:12px"><div class="small" style="color:#cbd5e1">Check launch readiness.</div></div>
+
 
       <div class="title-row"><h2>Performance</h2><button class="btn btn-outline" onclick="setTab('admin-analytics')">Open analytics</button></div>
       <div class="card dark" style="margin-bottom:12px">
