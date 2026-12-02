@@ -1373,6 +1373,134 @@
     html:has(#content .auth-brand) .hero :is(h1,p){color:#28333B!important}
     html:has(#content .auth-brand) .security-note{background:#EDF1F3!important;color:#43535E!important}
 
+
+    /* v25.32 — balanced steel-blue accents and quieter section layout.
+       Structural panels are grouped; actionable cards remain distinct. */
+    :root{
+      --accent:#51799D;--accent-ink:#D9E7F5;--accent-tint:#293B4D;
+      --sharp-border:#3D4B58;--line-dark:#414C56;--line-light:#495661;
+    }
+    html[data-deas-theme="dark"]{
+      --ink:#151A21;--panel:#222A33;--paper:#222A33;--paper-dim:#293542;
+      --text:#F0F3F7;--muted:#BAC6D0;--muted-on-dark:#B8C6D2;
+      --accent:#51799D;--accent-tint:#2A3D4F;
+    }
+    html[data-deas-theme="light"]{
+      --ink:#F5F7F9;--panel:#FFFFFF;--paper:#FFFFFF;--paper-dim:#EDF2F6;
+      --text:#273743;--muted:#60717F;--muted-on-dark:#60717F;
+      --accent:#4F7698;--accent-tint:#E7EEF5;
+    }
+    html[data-deas-theme="dark"] :is(body,.app,.topbar,#content){background:#151A21!important;color:#F0F3F7!important}
+    html[data-deas-theme="light"] :is(body,.app,.topbar,#content){background:#F5F7F9!important;color:#273743!important}
+    html[data-deas-theme="dark"] .hero{background:#222D39!important;border-color:#394D61!important;border-left-color:#7098BD!important}
+    html[data-deas-theme="light"] .hero{background:#EAF0F5!important;border-color:#D6E0E8!important;border-left-color:#51799D!important}
+    .btn-dark,.action-primary,.modepill button.active,.opportunity-tab.active{
+      background:#51799D!important;border-color:#51799D!important;color:#FFFFFF!important
+    }
+    .btn-dark:hover,.action-primary:hover{background:#446B8D!important;border-color:#446B8D!important}
+    html[data-deas-theme="light"] :is(.btn-dark,.action-primary,.modepill button.active,.opportunity-tab.active){background:#4F7698!important;border-color:#4F7698!important;color:#FFFFFF!important}
+    .bottomnav button.active{border-top-color:#7098BD!important;background:rgba(81,121,157,.15)!important;color:#DCEBFA!important}
+    html[data-deas-theme="light"] .bottomnav button.active{border-top-color:#51799D!important;background:#E7EEF5!important;color:#315C7D!important}
+    .notify-count,.analytics-page .analytics-period button.active{background:#51799D!important;border-color:#51799D!important;color:#FFFFFF!important}
+    html[data-deas-theme="light"] .analytics-page .analytics-period button.active{background:#4F7698!important;border-color:#4F7698!important}
+    html[data-deas-theme="dark"] .analytics-page .funnel-bar>span,
+    html[data-deas-theme="dark"] .feed-progress span.active,
+    html[data-deas-theme="dark"] .usage-meter>span{background:#7098BD!important}
+    html[data-deas-theme="light"] .analytics-page .funnel-bar>span,
+    html[data-deas-theme="light"] .usage-meter>span{background:#51799D!important}
+    .job-image{background:linear-gradient(135deg,#35485B,#1F2D3C)!important;border-bottom-color:#547895!important}
+    html[data-deas-theme="light"] .job-image{background:linear-gradient(135deg,#486783,#293F53)!important}
+    .message-bubble.mine{background:#416B8B!important}
+    input:focus,select:focus,textarea:focus{border-color:#7098BD!important;box-shadow:0 0 0 2px rgba(112,152,189,.16)!important}
+    :is(button,a,input,select,textarea):focus-visible{outline-color:#89B0D1!important}
+    /* Selective corner treatment: forms/cards gently rounded, navigation and rows square. */
+    .app :is(.card,.form-card,.plan-card,.analytics-panel,.growth-section,.v24-panel,.admin-row,.settings-group,.settings-identity,.safety-card,.photo-adjust-panel,.interview-alert,.notification-sheet){border-radius:11px!important}
+    .app .job-card{border-radius:13px!important}
+    .app :is(.hero,.sheet,.modal-content){border-radius:10px!important}
+    .app :is(.btn,.big-action,.opportunity-tab,button.action-primary,.settings-theme-row select,.settings-language-row select){border-radius:8px!important}
+    .app :is(input,textarea,select){border-radius:7px!important}
+    .app :is(.chip,.pill,.job-badge,.commercial-badge,.job-status,.notify-count,.report-status){border-radius:6px!important}
+    .app .sheet{border-radius:17px 17px 0 0!important}
+    .app :is(.topbar,.bottomnav,.bottomnav button,.settings-action,.settings-group h2,.analytics-period button,.admin-quick-links button,.admin-stat,.analytics-kpi,.conversion-item,.rank-stat,.activity-value,.metric){border-radius:0!important}
+    .app .logo,.app .logo img,.app .auth-brand img{border-radius:50%!important}
+    /* Collapsed stats grids: a single summary surface, divided by thin lines. */
+    .app :is(.admin-grid,.analytics-kpis,.commercial-grid){
+      gap:0!important;overflow:hidden;border:1px solid #455563!important;
+      border-radius:11px!important;background:#222A33!important;margin-bottom:16px!important;
+    }
+    html[data-deas-theme="light"] .app :is(.admin-grid,.analytics-kpis,.commercial-grid){background:#FFFFFF!important;border-color:#D5DFE6!important}
+    .app :is(.admin-grid .admin-stat,.analytics-kpis .analytics-kpi,.commercial-grid .commercial-stat){
+      border:0!important;border-radius:0!important;box-shadow:none!important;
+      margin:0!important;min-width:0!important;
+      border-right:1px solid #3D4C5B!important;border-bottom:1px solid #3D4C5B!important;
+      background:transparent!important;
+    }
+    html[data-deas-theme="light"] .app :is(.admin-grid .admin-stat,.analytics-kpis .analytics-kpi,.commercial-grid .commercial-stat){border-color:#DCE4EA!important;background:transparent!important}
+    .app .admin-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+    @media(min-width:700px){.app .admin-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+    /* Flatten smaller boxes within Analytics, leaving clear section headings. */
+    .app .analytics-page .analytics-panel{border:0!important;border-radius:0!important;background:transparent!important;padding:14px 0!important;margin:0!important;box-shadow:none!important}
+    .app .analytics-page .analytics-panel+.analytics-panel{border-top:1px solid #3D4B59!important}
+    html[data-deas-theme="light"] .app .analytics-page .analytics-panel+.analytics-panel{border-top-color:#D5DFE6!important}
+    .app .analytics-page :is(.conversion-grid,.activity-values){gap:0!important;border-radius:8px!important;overflow:hidden}
+    .app .analytics-page :is(.conversion-item,.activity-value,.rank-stat){
+      background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important
+    }
+    .app .analytics-page .conversion-item{border-right:1px solid #3F4B56!important;padding:12px!important}
+    .app .analytics-page .conversion-item:last-child{border-right:0!important}
+    .app .analytics-page .activity-value{border-right:1px solid #3F4B56!important;padding:7px 5px!important}
+    .app .analytics-page .activity-value:last-child{border-right:0!important}
+    html[data-deas-theme="light"] .app .analytics-page :is(.conversion-item,.activity-value){border-right-color:#D7E1E9!important}
+    .app .analytics-page .rank-stat{min-width:39px!important;padding:3px 4px!important}
+    .app .analytics-page .rank-stats{gap:4px!important}
+    .app .analytics-page .analytics-footnote{border:0!important;border-left:2px solid #668DB0!important;border-radius:0!important;background:transparent!important;padding:8px 12px!important}
+    html[data-deas-theme="light"] .app .analytics-page .analytics-footnote{background:transparent!important}
+    /* Visually de-box job metadata; the job listing itself remains a card. */
+    .app .job-card .metric{background:transparent!important;border:0!important;border-left:2px solid #536D82!important;padding:9px 10px!important}
+    html[data-deas-theme="light"] .app .job-card .metric{background:transparent!important;border-left-color:#A9C0D3!important}
+    .app .job-card .why{border-radius:7px!important}
+    /* Admin: one quick-navigation surface instead of three teaser cards. */
+    .app .admin-quick-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;overflow:hidden;background:#222A33;border:1px solid #455563;border-radius:10px!important;margin-bottom:15px}
+    .app .admin-quick-links button{font:inherit;font-size:12px;font-weight:650;min-width:0;padding:13px 8px;cursor:pointer;color:#DFEAF4;border:0;border-right:1px solid #455563;background:transparent;text-align:center}
+    .app .admin-quick-links button:last-child{border-right:0}
+    .app .admin-quick-links button span{color:#8CB1D1;margin-left:4px}
+    .app .admin-quick-links button:hover{background:#2C4052}
+    html[data-deas-theme="light"] .app .admin-quick-links{background:#FFFFFF;border-color:#D5DFE6}
+    html[data-deas-theme="light"] .app .admin-quick-links button{color:#304A61;border-color:#D5DFE6}
+    html[data-deas-theme="light"] .app .admin-quick-links button:hover{background:#EDF2F7}
+    /* One settings panel for preferences and one for support/notifications. */
+    .app .settings-group{overflow:hidden;margin-bottom:12px!important}
+    .app .settings-group h2{background:transparent!important;border-bottom:1px solid #3D4B59!important;padding:13px 14px!important;font-size:11px!important;letter-spacing:.065em!important}
+    .app .settings-action{border-top:0!important;border-bottom:1px solid #364553!important}
+    .app .settings-action:last-child{border-bottom:0!important}
+    .app .settings-preference-divider{height:1px;margin:0 14px;background:#3D4B59}
+    html[data-deas-theme="light"] .app .settings-group h2{border-bottom-color:#DCE3EA!important}
+    html[data-deas-theme="light"] .app .settings-action{border-bottom-color:#E4EAF0!important}
+    html[data-deas-theme="light"] .app .settings-preference-divider{background:#DCE3EA}
+    /* Keep signed-out authentication light; muted blue on primary actions. */
+    html:has(#content .auth-brand) :is(body,.app,.topbar,#content){background:#F5F7F9!important;color:#273743!important}
+    html:has(#content .auth-brand) :is(.form-card,.card,.sheet){border-color:#D5DFE6!important}
+    @media(max-width:380px){.app .admin-quick-links button{font-size:11px;padding:12px 3px}}
+
+
+    /* A single plan comparison surface replaces six framed mini-panels. */
+    .app .plan-choice-list{display:grid;grid-template-columns:1fr!important;gap:0!important;overflow:hidden;border:1px solid #455563!important;background:#222A33!important;border-radius:11px!important;margin-bottom:16px}
+    .app .plan-choice-list .plan-card{background:transparent!important;border:0!important;border-bottom:1px solid #3D4B59!important;border-radius:0!important;margin:0!important;padding:14px 15px!important}
+    .app .plan-choice-list .plan-card:last-child{border-bottom:0!important}
+    .app .plan-choice-list .plan-card.current{background:rgba(81,121,157,.15)!important;box-shadow:inset 3px 0 #7098BD!important}
+    .app .plan-choice-list .chips{margin:8px 0 12px!important;gap:7px!important}
+    .app .plan-choice-list .chips .chip{background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;color:#C7D5E1!important;font-size:12px!important;font-weight:500!important}
+    .app .plan-choice-list .chips .chip+.chip:before{content:"· ";color:#82A8C7;margin-right:4px}
+    html[data-deas-theme="light"] .app .plan-choice-list{background:#FFFFFF!important;border-color:#D5DFE6!important}
+    html[data-deas-theme="light"] .app .plan-choice-list .plan-card{border-bottom-color:#DCE4EA!important}
+    html[data-deas-theme="light"] .app .plan-choice-list .plan-card.current{background:#EEF3F8!important;box-shadow:inset 3px 0 #51799D!important}
+    html[data-deas-theme="light"] .app .plan-choice-list .chips .chip{color:#4B6376!important}
+    /* Dashboard numbers read as one unit without each stat appearing boxed. */
+    .app .stats{gap:0!important;overflow:hidden;border:1px solid #455563;border-radius:10px!important;background:#222A33}
+    .app .stats .stat{background:transparent!important;border:0!important;border-right:1px solid #3D4B59!important;margin:0!important}
+    .app .stats .stat:last-child{border-right:0!important}
+    html[data-deas-theme="light"] .app .stats{border-color:#D5DFE6;background:#FFFFFF}
+    html[data-deas-theme="light"] .app .stats .stat{border-right-color:#DCE4EA!important}
   </style>
   <script>try{document.documentElement.setAttribute('data-deas-theme',localStorage.getItem('deas-theme')==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-deas-theme','dark')}</script>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
@@ -3291,17 +3419,15 @@ function renderSettings(){
       ${personal ? settingsAction("Privacy settings", "risk", "openPrivacySettings()") : ""}
       ${state.mode==="employer" ? settingsAction("Billing & subscriptions", "plans", "setTab('billing')", "Plans, payment methods and invoices") : ""}
     </section>
-    <section class="settings-group" aria-label="Appearance">
-      <h2>Appearance</h2>
+    <section class="settings-group" aria-label="Preferences">
+      <h2>Preferences</h2>
       <div class="settings-theme-row"><label for="settingsTheme">Theme</label>
         <select id="settingsTheme" data-no-translate aria-label="Colour theme" onchange="setDeasTheme(this.value)">
           <option value="dark" ${document.documentElement.getAttribute("data-deas-theme") !== "light" ? "selected" : ""}>Dark mode</option>
           <option value="light" ${document.documentElement.getAttribute("data-deas-theme") === "light" ? "selected" : ""}>Light mode</option>
         </select>
       </div>
-    </section>
-    <section class="settings-group" aria-label="Language">
-      <h2>Language</h2>
+      <div class="settings-preference-divider" aria-hidden="true"></div>
       <div class="settings-language-row"><label for="settingsLanguage">App language</label>
         <select id="settingsLanguage" data-i18n-picker aria-label="Choose language" onchange="DeasI18n.setLanguage(this.value)">
           <option value="en" data-no-translate>English</option>
@@ -3310,14 +3436,12 @@ function renderSettings(){
         </select>
       </div>
     </section>
-    <section class="settings-group" aria-label="Notifications">
-      <h2>Notifications</h2>
+    <section class="settings-group" aria-label="Notifications and support">
+      <h2>Notifications &amp; support</h2>
       ${personal ? settingsAction("Email preferences", "mail", "openEmailPreferences()") : ""}
       ${settingsAction("Push notifications", "notifications", "openPushSettings()")}
       ${settingsAction("View notifications", "notifications", "openNotifications()")}
-    </section>
-    <section class="settings-group" aria-label="Support and legal">
-      <h2>Support & privacy</h2>
+      <div class="settings-preference-divider" aria-hidden="true"></div>
       ${settingsLink("Contact us", "mail", "/contact.html")}
       ${personal ? settingsAction("Safety & blocked accounts", "risk", "openSafetyCentre()") : ""}
       ${personal ? settingsAction("Download my data", "download", "downloadMyData()") : ""}
@@ -4498,7 +4622,7 @@ function renderCommercialPlan(){
       </div>
       ${pending ? `<div class="notice"><strong>Access request pending:</strong> ${pending.requestedPlanName}. Deas Jobs admin will review it.</div>` : ''}
       <div class="title-row"><h2>Compare plans</h2><span>Per month</span></div>
-      <div class="plan-grid">
+      <div class="plan-grid plan-choice-list">
         ${(c.plans || []).filter(p=>p.isPublic || p.code===a.planCode).map(plan=>`
           <div class="plan-card ${plan.code===a.planCode?'current':''}">
             <strong>${plan.name}</strong>
@@ -5090,23 +5214,12 @@ function renderAdminHome(){
         <div class="admin-stat"><strong>${o.openReports || 0}</strong><span>Open reports</span></div>
       </div>
 
-      <div class="title-row"><h2>Growth</h2><button class="btn btn-outline" onclick="setTab('admin-growth')">Open growth</button></div>
-      <div class="card dark" style="margin-bottom:12px"><div class="small" style="color:#d8d2c5">Campaigns, leads and growth.</div></div>
-
-
-
-
-
-
-      <div class="title-row"><h2>Risk controls</h2><button class="btn btn-outline" onclick="setTab('admin-risk')">Open risk</button></div>
-      <div class="card dark" style="margin-bottom:12px"><div class="small" style="color:#d8d2c5">Review safety reports and risk flags.</div></div>
-
-
-
-      <div class="title-row"><h2>Performance</h2><button class="btn btn-outline" onclick="setTab('admin-analytics')">Open analytics</button></div>
-      <div class="card dark" style="margin-bottom:12px">
-        <div class="small" style="color:#cbd5e1">Users, applications and hires.</div>
-      </div>
+      <div class="title-row"><h2>Quick access</h2></div>
+      <nav class="admin-quick-links" aria-label="Admin quick access">
+        <button type="button" onclick="setTab('admin-growth')">Growth <span aria-hidden="true">›</span></button>
+        <button type="button" onclick="setTab('admin-risk')">Risk controls <span aria-hidden="true">›</span></button>
+        <button type="button" onclick="setTab('admin-analytics')">Analytics <span aria-hidden="true">›</span></button>
+      </nav>
 
       <div class="title-row"><h2>Account mix</h2><span>Current</span></div>
       <div class="card dark" style="margin-bottom:12px">
