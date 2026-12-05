@@ -11,8 +11,8 @@ export async function onRequestPost(context) {
   const body = await request.json().catch(() => null);
   if (!body) return err("Invalid request body");
   const {
-    title, location, pay, hours, experience, startDate, description, tags,
-    employmentType, minAge, payMin, scheduleTags, latitude, longitude
+    title, location, pay, hours, startDate, description, tags,
+    employmentType, payMin, scheduleTags, latitude, longitude
   } = body;
   if (!title) return err("Job title is required");
   const promoted = body.promoted === true;
@@ -33,9 +33,9 @@ export async function onRequestPost(context) {
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).bind(
     id, user.id, title, company, location || "", pay || "", hours || "",
-    experience || "", startDate || "", description || "", JSON.stringify(tags || []),
+    "None", startDate || "", description || "", JSON.stringify(tags || []),
     employmentType || "Part-time",
-    Number.isFinite(Number(minAge)) ? Number(minAge) : 16,
+    16,
     payMin === "" || payMin === null || payMin === undefined ? null : Number(payMin),
     JSON.stringify(scheduleTags || []),
     latitude === "" || latitude === null || latitude === undefined ? null : Number(latitude),
@@ -56,7 +56,7 @@ export async function onRequestPost(context) {
     eventType: "job_posted",
     jobId: id,
     eventKey: `job_posted:${id}`,
-    metadata: { employmentType: employmentType || "Part-time", minAge: Number(minAge) || 16 }
+    metadata: { employmentType: employmentType || "Part-time", minAge: 16 }
   });
   await assessJobRisk(env, user.id, id);
 

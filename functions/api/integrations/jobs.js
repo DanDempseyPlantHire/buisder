@@ -37,7 +37,7 @@ export async function onRequestPost({request,env}){
         }
         await env.DB.prepare(
           `UPDATE jobs SET title=?,location=?,pay=?,hours=?,experience=?,start_date=?,description=?,tags=?,employment_type=?,min_age=?,pay_min=?,schedule_tags=?,latitude=?,longitude=?,status=? WHERE id=? AND employer_id=?`
-        ).bind(title,val(input.location,160),val(input.pay,100),val(input.hours,120),val(input.experience,60)||'None',val(input.startDate,80),val(input.description,5000),JSON.stringify(input.tags||[]),val(input.employmentType,80)||'Part-time',Number(input.minAge||16),input.payMin===undefined||input.payMin===null?null:Number(input.payMin),JSON.stringify(input.scheduleTags||[]),input.latitude??null,input.longitude??null,status,linked.jobId,auth.employerId).run();
+        ).bind(title,val(input.location,160),val(input.pay,100),val(input.hours,120),'None',val(input.startDate,80),val(input.description,5000),JSON.stringify(input.tags||[]),val(input.employmentType,80)||'Part-time',16,input.payMin===undefined||input.payMin===null?null:Number(input.payMin),JSON.stringify(input.scheduleTags||[]),input.latitude??null,input.longitude??null,status,linked.jobId,auth.employerId).run();
         results.push({externalId,jobId:linked.jobId,action:'updated'});
       }else{
         if(status==='active'){
@@ -48,7 +48,7 @@ export async function onRequestPost({request,env}){
         await env.DB.prepare(
           `INSERT INTO jobs(id,employer_id,title,company,location,pay,hours,experience,start_date,description,tags,employment_type,min_age,pay_min,schedule_tags,latitude,longitude,status)
            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
-        ).bind(id,auth.employerId,title,profile?.company_name||'Employer',val(input.location,160),val(input.pay,100),val(input.hours,120),val(input.experience,60)||'None',val(input.startDate,80),val(input.description,5000),JSON.stringify(input.tags||[]),val(input.employmentType,80)||'Part-time',Number(input.minAge||16),input.payMin===undefined||input.payMin===null?null:Number(input.payMin),JSON.stringify(input.scheduleTags||[]),input.latitude??null,input.longitude??null,status).run();
+        ).bind(id,auth.employerId,title,profile?.company_name||'Employer',val(input.location,160),val(input.pay,100),val(input.hours,120),'None',val(input.startDate,80),val(input.description,5000),JSON.stringify(input.tags||[]),val(input.employmentType,80)||'Part-time',16,input.payMin===undefined||input.payMin===null?null:Number(input.payMin),JSON.stringify(input.scheduleTags||[]),input.latitude??null,input.longitude??null,status).run();
         await env.DB.prepare('INSERT INTO integration_job_links(id,employer_id,external_job_id,job_id) VALUES (?,?,?,?)').bind(newId(),auth.employerId,externalId,id).run();
         await assessJobRisk(env,auth.employerId,id);
         results.push({externalId,jobId:id,action:'created'});

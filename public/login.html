@@ -1764,7 +1764,7 @@ let state = {
   postOpportunityKind: "job",
   jobsCreateOpen: false,
   feedFilters: (() => {
-    const defaults = {category:"Any", maxDistance:0, minPay:"", employmentType:"Any", experience:"Any", availability:"Any"};
+    const defaults = {category:"Any", maxDistance:0, minPay:"", employmentType:"Any", availability:"Any"};
     try{
       const stored = JSON.parse(localStorage.getItem("deasjobs_feed_filters"));
       if(!stored || typeof stored !== "object" || Array.isArray(stored)) return defaults;
@@ -1773,12 +1773,13 @@ let state = {
       // Prior versions restricted EVERY new account to 25 km and matching availability.
       // Migrate only the untouched legacy defaults, not intentional custom selections.
       if(stored.category === "Any" && (stored.employmentType || "Any") === "Any"
-         && (stored.experience || "Any") === "Any" && !stored.minPay
+         && !stored.minPay
          && Number(stored.maxDistance) === 25 && stored.availability === "Match profile") {
         stored.maxDistance = 0;
         stored.availability = "Any";
         try{localStorage.setItem("deasjobs_feed_filters", JSON.stringify(stored));}catch(e){}
       }
+      delete stored.experience; // Retire the old experience filter saved by earlier releases.
       return {...defaults, ...stored};
     }catch(e){ return defaults; }
   })()
@@ -2921,10 +2922,9 @@ function jobDistance(job){
 }
 
 function ageEligible(job){
+  // Deas Jobs supports applicants aged 16+. Individual employers cannot raise the platform age threshold.
   const candidateMin = ageBandMinimum(state.profile.age_band);
-  const required = Number(job.min_age || 16);
-  if(!candidateMin) return true;
-  return candidateMin >= required;
+  return candidateMin === null || candidateMin >= 16;
 }
 
 function scoreJob(job){
@@ -2973,13 +2973,6 @@ function scoreJob(job){
   if(preferredType === "Any") score += 7;
   else if(job.employment_type === preferredType) score += 10;
 
-  // Experience: 10
-  weight += 10;
-  const exp = String(job.experience || "None");
-  if(exp === "None") score += 10;
-  else if(exp === "Helpful") score += 7;
-  else score += 3;
-
   return Math.max(0, Math.min(100, Math.round(score / weight * 100)));
 }
 
@@ -2999,7 +2992,6 @@ function currentFeedJobs(){
     .filter(j => state.tab === "work-experience" ? isWorkExperience(j) : !isWorkExperience(j))
     .filter(j => f.category==="Any" || categoryFor(j)===f.category)
     .filter(j => state.tab === "work-experience" || f.employmentType==="Any" || (j.employment_type || "Part-time")===f.employmentType)
-    .filter(j => f.experience==="Any" || (f.experience==="None required" ? (j.experience || "None")==="None" : (j.experience || "None")!== "Required"))
     .filter(j => state.tab === "work-experience" || !minPay || !parsePay(j) || parsePay(j) >= minPay)
     .filter(j => {
       if(f.availability!=="Match profile") return true;
@@ -3027,7 +3019,6 @@ function feedFiltersActive(){
   const f = state.feedFilters || {};
   return Boolean((f.category && f.category !== "Any")
     || (state.tab !== "work-experience" && f.employmentType && f.employmentType !== "Any")
-    || (f.experience && f.experience !== "Any")
     || (state.tab !== "work-experience" && Number(f.minPay || 0) > 0)
     || Number(f.maxDistance || 0) > 0
     || f.availability === "Match profile");
@@ -3048,7 +3039,6 @@ function activeFilterLabels(){
   const out = [];
   if(f.category!=="Any") out.push(f.category);
   if(state.tab !== "work-experience" && f.employmentType!=="Any") out.push(f.employmentType);
-  if(f.experience!=="Any") out.push(f.experience);
   if(state.tab !== "work-experience" && f.minPay) out.push(`€${f.minPay}+/hr`);
   if(f.maxDistance) out.push(`${f.maxDistance} km`);
   if(f.availability==="Match profile") out.push("My availability");
@@ -3086,11 +3076,6 @@ function openJobFilters(){
     </select>
     ${state.tab === "work-experience" ? `<p class="small" style="margin-top:6px">Only work experience appears in this feed.</p>` : ""}
 
-    <label>Experience</label>
-    <select id="filterExperience">
-      ${["Any","None required","Helpful or less"].map(x=>`<option ${f.experience===x?"selected":""}>${x}</option>`).join("")}
-    </select>
-
     <label>Availability</label>
     <select id="filterAvailability">
       <option ${f.availability==="Match profile"?"selected":""}>Match profile</option>
@@ -3114,7 +3099,6 @@ function applyJobFilters(){
     maxDistance:Number(document.getElementById("filterDistance").value),
     minPay:document.getElementById("filterPay").disabled ? state.feedFilters.minPay : document.getElementById("filterPay").value,
     employmentType:document.getElementById("filterEmployment").disabled ? state.feedFilters.employmentType : document.getElementById("filterEmployment").value,
-    experience:document.getElementById("filterExperience").value,
     availability:document.getElementById("filterAvailability").value
   };
   saveFeedFilters();
@@ -3123,7 +3107,7 @@ function applyJobFilters(){
 }
 
 function clearJobFilters(){
-  state.feedFilters = {category:"Any",maxDistance:0,minPay:"",employmentType:"Any",experience:"Any",availability:"Any"};
+  state.feedFilters = {category:"Any",maxDistance:0,minPay:"",employmentType:"Any",availability:"Any"};
   saveFeedFilters();
   closeModal();
   render();
@@ -3213,7 +3197,6 @@ function renderSwipeCard(job, remaining){
         </div>
         <div class="swipe-meta" aria-label="Other details">
           <span data-no-translate>${safeText(isWorkExperience(job) ? "Work experience" : (job.employment_type || "Part-time"))}</span>
-          <span>${Number(job.min_age || 16)}+</span>
           ${hasDistance ? `<span>${distance.toFixed(1)} km away</span>` : ""}
           <span>No CV needed</span>
         </div>
@@ -3244,14 +3227,10 @@ function showJob(id){
       <span class="chip">${j.pay || "On request"}</span>
       <span class="chip">${j.hours || "Flexible"}</span>
       <span class="chip">${j.employment_type || "Part-time"}</span>
-      <span class="chip">${Number(j.min_age || 16)}+</span>
     </div>
     <p>${j.description || "No further description was added for this role."}</p>
     ${(j.match?.reasons||[]).length ? `<p class="small"><strong>Why it fits:</strong> ${(j.match.reasons||[]).map(r=>safeText(r)).join(" · ")}</p>` : ""}
-    <div class="card" style="border:1px solid #e5e7eb">
-      <strong>Experience needed</strong>
-      <p style="margin:8px 0 0">${j.experience || "None"} · Start: ${j.start_date || "To be agreed"}</p>
-    </div>
+    <p class="small"><strong>Start:</strong> ${safeText(j.start_date || "To be agreed")}</p>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px">
       <button class="btn btn-bad" onclick="skipCurrent();closeModal()">Skip</button>
       <button class="btn btn-good" onclick="acceptCurrent();closeModal()">Apply now</button>
@@ -5852,7 +5831,6 @@ function renderEmployerJobListings(){
           <div class="small" style="margin-top:7px">${j.status !== "active" ? "Not visible until reopened" : state.profile.verification_status === "verified" ? "Available in the app and public jobs" : "Available to signed-in jobseekers; public listing requires employer verification"}</div>
           <div class="chips">
             <span class="chip">${safeText(j.hours || "Flexible")}</span>
-            <span class="chip good">${j.experience==="None" ? "No experience" : j.experience}</span>
             <span class="chip">${state.applicants.filter(a=>a.jobId===j.id).length} applicants</span>
           </div>
           ${j.status==='active' ? `<button class="btn btn-outline btn-block" style="color:var(--ink);border-color:var(--line-light);margin-bottom:8px" onclick="toggleFeaturedJob('${j.id}',${Boolean(j.is_featured)})">${j.is_featured ? 'Remove promotion' : 'Promote job'}</button>` : ''}
@@ -5960,8 +5938,7 @@ function openEditJob(jobId){
     </div>
     <label>Hours</label><input id="editJobHours" value="${safeText(j.hours || "")}">
     <label>Availability needed</label><input id="editJobSchedule" value="${safeText(schedule)}">
-    <label>Experience</label><select id="editJobExperience">${["None","Helpful","Required"].map(x=>`<option ${String(j.experience||"None")===x?"selected":""}>${x}</option>`).join("")}</select>
-    <label>Age eligibility</label><select id="editJobMinAge"><option value="16" ${Number(j.min_age||16)===16?"selected":""}>16+</option><option value="18" ${Number(j.min_age||16)===18?"selected":""}>18+</option></select>
+    <div class="geo-status">All Deas Jobs applicants are 16+. List only duties and hours that comply with the rules for 16–17-year-olds.</div>
     <label>Industry</label><select id="editJobIndustry">${industries.map(x=>`<option ${String(tags[0]||"Other")===x?"selected":""}>${x}</option>`).join("")}</select>
     <label>Start</label><input id="editJobStart" value="${safeText(j.start_date || "")}">
     <label>Role description</label><textarea id="editJobDescription">${safeText(j.description || "")}</textarea>
@@ -5983,8 +5960,6 @@ async function saveJobEdit(jobId){
       hours:document.getElementById("editJobHours")?.value || "",
       employmentType:document.getElementById("editJobOpportunity")?.value === "work-experience" ? "Work experience" : (document.getElementById("editJobEmployment")?.value || "Part-time"),
       scheduleTags,
-      experience:document.getElementById("editJobExperience")?.value || "None",
-      minAge:Number(document.getElementById("editJobMinAge")?.value || 16),
       tags:[document.getElementById("editJobIndustry")?.value || "Other"],
       startDate:document.getElementById("editJobStart")?.value || "",
       description:document.getElementById("editJobDescription")?.value || ""
@@ -6060,15 +6035,7 @@ function renderPostJob(){
         <input id="jschedule" placeholder="Evenings, Saturday, Sunday">
         <div class="geo-status">Separate items with commas. Examples: Weekdays, Evenings, Saturday, Sunday, Holidays.</div>
 
-        <label>Experience</label>
-        <select id="jexp"><option>None</option><option>Helpful</option><option>Required</option></select>
-
-        <label>Age eligibility</label>
-        <select id="jminage">
-          <option value="16">16+</option>
-          <option value="18">18+</option>
-        </select>
-        <div class="geo-status">Only choose 18+ where the duties or working conditions require it.</div>
+        <div class="geo-status">Deas Jobs is open to applicants aged 16+. Only post roles and shifts suitable for 16–17-year-olds under Irish employment law.</div>
 
         <label>Industry</label>
         <select id="jindustry">
@@ -6122,9 +6089,7 @@ async function postJob(){
     pay: document.getElementById("jpay").value || (isExperience ? "Not specified" : "Pay shown on request"),
     payMin: document.getElementById("jpaymin").value,
     hours: document.getElementById("jhours").value || "Flexible",
-    experience: document.getElementById("jexp").value,
     employmentType: isExperience ? "Work experience" : document.getElementById("jemployment").value,
-    minAge: Number(document.getElementById("jminage").value),
     scheduleTags,
     latitude: draftJobLat,
     longitude: draftJobLng,

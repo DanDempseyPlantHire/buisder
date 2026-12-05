@@ -15,9 +15,9 @@ function ageBandMinimum(value){
 }
 function overlaps(a,b){return a.some(x=>b.some(y=>x===y||x.includes(y)||y.includes(x)));}
 export function scoreJobForProfile(job,profile={}){
-  const candidateAge=ageBandMinimum(profile.age_band), minAge=Number(job.min_age||16);
-  if(candidateAge!==null && Number.isFinite(minAge) && candidateAge<minAge){
-    return {score:0,reasons:[`Requires age ${minAge}+`],distanceKm:null,eligible:false,version:'v24-rules-1'};
+  const candidateAge=ageBandMinimum(profile.age_band);
+  if(candidateAge!==null && candidateAge<16){
+    return {score:0,reasons:['Applicants must be 16 or over'],distanceKm:null,eligible:false,version:'v25.37-youth-access'};
   }
 
   let score=0,weight=0; const reasons=[];
@@ -50,9 +50,5 @@ export function scoreJobForProfile(job,profile={}){
   const interests=arr(profile.interests), tags=arr(job.tags);
   if(!interests.length){score+=6;} else if(overlaps(interests,tags)){score+=10;reasons.push('Interest match');}
 
-  weight+=10;
-  const exp=String(job.experience||'None').toLowerCase();
-  if(exp==='none'){score+=10;reasons.push('No experience required');} else if(exp==='helpful'){score+=7;} else score+=3;
-
-  return {score:Math.max(0,Math.min(100,Math.round(score/weight*100))),reasons:reasons.slice(0,4),distanceKm:d,eligible:true,version:'v24-rules-1'};
+  return {score:Math.max(0,Math.min(100,Math.round(score/weight*100))),reasons:reasons.slice(0,4),distanceKm:d,eligible:true,version:'v25.37-youth-access'};
 }

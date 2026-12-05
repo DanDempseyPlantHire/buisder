@@ -59,7 +59,6 @@ export async function onRequestPatch(context) {
   const title = text(body.title, 160);
   if (!title) return err("Job title is required");
   const employmentType = text(body.employmentType, 80) || "Part-time";
-  const minAge = Number(body.minAge) === 18 ? 18 : 16;
   const payMin = body.payMin === "" || body.payMin === null || body.payMin === undefined
     ? null : Number(body.payMin);
   if (payMin !== null && !Number.isFinite(payMin)) return err("Hourly rate must be a number");
@@ -74,12 +73,12 @@ export async function onRequestPatch(context) {
     text(body.location, 160),
     text(body.pay, 100),
     text(body.hours, 120),
-    text(body.experience, 60) || "None",
+    "None",
     text(body.startDate, 80),
     text(body.description, 5000),
     JSON.stringify(Array.isArray(body.tags) ? body.tags.slice(0, 10).map(x => text(x, 80)) : []),
     employmentType,
-    minAge,
+    16,
     payMin,
     JSON.stringify(Array.isArray(body.scheduleTags) ? body.scheduleTags.slice(0, 20).map(x => text(x, 80)) : []),
     params.id,
