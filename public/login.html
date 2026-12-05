@@ -1671,7 +1671,19 @@
     html[data-deas-theme="light"] .employer-jobs-allowance.promoted{background:#FAF5EB}
     html[data-deas-theme="light"] .employer-jobs-text-link{color:#245D9C!important}
     @media(max-width:375px){.employer-jobs-allowances{padding:10px}.employer-jobs-allowance{padding:9px 7px}.employer-jobs-publish-actions .btn{font-size:12px;padding:10px 5px}}
-  </style>
+  
+    /* v25.38: Ultra featured plan badge — compact, accessible in dark and light mode. */
+    .app .commercial-badge.best-value {
+      display:inline-flex;vertical-align:middle;align-items:center;
+      margin-left:6px;padding:4px 8px;white-space:nowrap;
+      border:1px solid #227F78!important;border-radius:6px!important;
+      background:#176B67!important;color:#FFFFFF!important;
+      font-size:10px;font-weight:800;letter-spacing:.01em;
+    }
+    html[data-deas-theme="light"] .app .commercial-badge.best-value {
+      background:#176B67!important;color:#FFFFFF!important;border-color:#176B67!important;
+    }
+</style>
   <script>try{document.documentElement.setAttribute('data-deas-theme',localStorage.getItem('deas-theme')==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-deas-theme','dark')}</script>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
   <script defer src="/i18n.js"></script>
@@ -4773,7 +4785,7 @@ function renderCommercialPlan(){
         <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
           <div>
             <span class="commercial-badge">${a.status==='trial'?'Trial':cap(a.status||'active')}</span>
-            <h2 style="margin:8px 0 2px">${a.planName || cap(a.planCode || 'free')}</h2>
+            <h2 style="margin:8px 0 2px">${safeText(a.planName || cap(a.planCode || 'free'))}${a.planCode==='ultra' ? ' <span class="commercial-badge best-value">Best Value</span>' : ''}</h2>
             <div class="plan-price">${commercialPrice(a)}</div>
             
           </div>
@@ -4787,7 +4799,7 @@ function renderCommercialPlan(){
       <div class="plan-grid plan-choice-list">
         ${(c.plans || []).filter(p=>p.isPublic || p.code===a.planCode).map(plan=>`
           <div class="plan-card ${plan.code===a.planCode?'current':''}">
-            <strong>${plan.name}</strong>
+            <strong>${safeText(plan.name)}</strong>${plan.code==='ultra' ? ' <span class="commercial-badge best-value">Best Value</span>' : ''}
             <div class="plan-price" style="font-size:19px;margin:6px 0">${commercialPrice(plan)}</div>
             
             <div class="chips"><span class="chip">${plan.activeJobLimit < 0 ? 'Unlimited' : plan.activeJobLimit} total jobs</span><span class="chip">${plan.featuredJobLimit < 0 ? 'Unlimited promoted jobs' : `Up to ${plan.featuredJobLimit} promoted (included)`}</span></div>
@@ -4972,7 +4984,7 @@ function renderAdminCommercial(){
 
       <div class="title-row"><h2>Plans</h2><span>Admin configurable</span></div>
       <div class="plan-grid">
-        ${(c.plans||[]).filter(p=>p.isPublic).map(p=>`<div class="plan-card"><strong>${p.name}</strong><div class="plan-price" style="font-size:18px">${commercialPrice(p)}</div><div class="small">${p.description||''}</div><div class="chips"><span class="chip">${p.activeJobLimit < 0 ? 'Unlimited' : p.activeJobLimit} total jobs</span><span class="chip">${p.featuredJobLimit<0?'Unlimited promoted jobs':`Up to ${p.featuredJobLimit} promoted (included)`}</span><span class="chip">${p.isPublic?'Public request':'Admin only'}</span></div><button class="btn btn-outline btn-block" style="color:var(--ink);border-color:var(--line-light)" onclick="openPlanEditor('${p.code}')">Edit plan</button></div>`).join('')}
+        ${(c.plans||[]).filter(p=>p.isPublic).map(p=>`<div class="plan-card"><strong>${safeText(p.name)}</strong>${p.code==='ultra' ? ' <span class="commercial-badge best-value">Best Value</span>' : ''}<div class="plan-price" style="font-size:18px">${commercialPrice(p)}</div><div class="small">${p.description||''}</div><div class="chips"><span class="chip">${p.activeJobLimit < 0 ? 'Unlimited' : p.activeJobLimit} total jobs</span><span class="chip">${p.featuredJobLimit<0?'Unlimited promoted jobs':`Up to ${p.featuredJobLimit} promoted (included)`}</span><span class="chip">${p.isPublic?'Public request':'Admin only'}</span></div><button class="btn btn-outline btn-block" style="color:var(--ink);border-color:var(--line-light)" onclick="openPlanEditor('${p.code}')">Edit plan</button></div>`).join('')}
       </div>
 
       <div class="title-row"><h2>Upgrade requests</h2><span>${(c.requests||[]).filter(r=>r.status==='pending').length} pending</span></div>
