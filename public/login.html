@@ -4783,7 +4783,7 @@ function renderCommercialPlan(){
   return `
     <div class="hero">
       <h1>Plans</h1>
-      <p>Post standard or promoted jobs.</p>
+      <p>Each promoted job also uses one total job slot.</p>
     </div>
     <div class="section-pad">
       ${!billing.enabled ? `<p class="billing-note">Paid plans are not available yet.</p>` : `<p class="billing-note">Plans renew monthly until cancelled. Pay securely with Stripe. <a href="/terms.html#billing" target="_blank" rel="noopener">Billing terms</a></p>`}
@@ -4800,8 +4800,8 @@ function renderCommercialPlan(){
           </div>
           <div class="small" style="text-align:right">${commercialEndLabel(a.accessEndsAt)}</div>
         </div>
-        <div style="margin-top:14px"><strong>${Math.max(0,(u.activeJobs||0)-(u.featuredJobs||0))} / ${a.activeJobLimit < 0 ? 'Unlimited' : Math.max(0,a.activeJobLimit-a.featuredJobLimit)} standard jobs</strong><div class="usage-meter"><span style="width:${planUsagePercent(Math.max(0,(u.activeJobs||0)-(u.featuredJobs||0)),a.activeJobLimit < 0 ? -1 : Math.max(0,a.activeJobLimit-a.featuredJobLimit))}%"></span></div></div>
-        <div style="margin-top:12px"><strong>${u.featuredJobs || 0} / ${a.featuredJobLimit < 0 ? 'Unlimited' : a.featuredJobLimit} promoted jobs</strong><div class="usage-meter"><span style="width:${planUsagePercent(u.featuredJobs,a.featuredJobLimit)}%"></span></div></div>
+        <div style="margin-top:14px"><strong>${u.activeJobs || 0} / ${a.activeJobLimit < 0 ? 'Unlimited' : a.activeJobLimit} active jobs (including promoted)</strong><div class="usage-meter"><span style="width:${planUsagePercent(u.activeJobs,a.activeJobLimit)}%"></span></div></div>
+        <div style="margin-top:12px"><strong>${u.featuredJobs || 0} / ${a.featuredJobLimit < 0 ? 'Unlimited' : a.featuredJobLimit} promoted jobs (within total)</strong><div class="usage-meter"><span style="width:${planUsagePercent(u.featuredJobs,a.featuredJobLimit)}%"></span></div></div>
       </div>
       ${pending ? `<div class="notice"><strong>Access request pending:</strong> ${pending.requestedPlanName}. Deas Jobs admin will review it.</div>` : ''}
       <div class="title-row"><h2>Compare plans</h2><span>Per month</span></div>
@@ -4811,7 +4811,7 @@ function renderCommercialPlan(){
             <strong>${plan.name}</strong>
             <div class="plan-price" style="font-size:19px;margin:6px 0">${commercialPrice(plan)}</div>
             
-            <div class="chips"><span class="chip">${plan.activeJobLimit < 0 ? 'Unlimited' : Math.max(0,plan.activeJobLimit-plan.featuredJobLimit)} standard jobs</span><span class="chip">${plan.featuredJobLimit < 0 ? 'Unlimited' : plan.featuredJobLimit} promoted</span></div>
+            <div class="chips"><span class="chip">${plan.activeJobLimit < 0 ? 'Unlimited' : plan.activeJobLimit} total jobs</span><span class="chip">${plan.featuredJobLimit < 0 ? 'Unlimited promoted jobs' : `Up to ${plan.featuredJobLimit} promoted (included)`}</span></div>
             ${plan.code===a.planCode ? `<button class="btn btn-soft btn-block" disabled>Current access</button>` : plan.isPublic && billing.enabled && plan.priceMode==='fixed' && Number(plan.monthlyPriceCents)>0 ? `<button class="btn btn-dark btn-block" onclick="startEmployerCheckout('${plan.code}')">Subscribe to ${safeText(plan.name)}</button>` : plan.isPublic && plan.priceMode==='free' ? `<button class="btn btn-dark btn-block" ${pending?'disabled':''} onclick="requestPlan('${plan.code}')">Request ${safeText(plan.name)}</button>` : `<button class="btn btn-soft btn-block" disabled>${billing.enabled?'Not currently available':'Coming soon'}</button>`}
           </div>`).join('')}
       </div>
@@ -4993,14 +4993,14 @@ function renderAdminCommercial(){
 
       <div class="title-row"><h2>Plans</h2><span>Admin configurable</span></div>
       <div class="plan-grid">
-        ${(c.plans||[]).filter(p=>p.isPublic).map(p=>`<div class="plan-card"><strong>${p.name}</strong><div class="plan-price" style="font-size:18px">${commercialPrice(p)}</div><div class="small">${p.description||''}</div><div class="chips"><span class="chip">${p.activeJobLimit < 0 ? 'Unlimited' : Math.max(0,p.activeJobLimit-p.featuredJobLimit)} standard jobs</span><span class="chip">${p.featuredJobLimit<0?'Unlimited':p.featuredJobLimit} promoted</span><span class="chip">${p.isPublic?'Public request':'Admin only'}</span></div><button class="btn btn-outline btn-block" style="color:var(--ink);border-color:var(--line-light)" onclick="openPlanEditor('${p.code}')">Edit plan</button></div>`).join('')}
+        ${(c.plans||[]).filter(p=>p.isPublic).map(p=>`<div class="plan-card"><strong>${p.name}</strong><div class="plan-price" style="font-size:18px">${commercialPrice(p)}</div><div class="small">${p.description||''}</div><div class="chips"><span class="chip">${p.activeJobLimit < 0 ? 'Unlimited' : p.activeJobLimit} total jobs</span><span class="chip">${p.featuredJobLimit<0?'Unlimited promoted jobs':`Up to ${p.featuredJobLimit} promoted (included)`}</span><span class="chip">${p.isPublic?'Public request':'Admin only'}</span></div><button class="btn btn-outline btn-block" style="color:var(--ink);border-color:var(--line-light)" onclick="openPlanEditor('${p.code}')">Edit plan</button></div>`).join('')}
       </div>
 
       <div class="title-row"><h2>Upgrade requests</h2><span>${(c.requests||[]).filter(r=>r.status==='pending').length} pending</span></div>
       ${(c.requests||[]).filter(r=>r.status==='pending').map(r=>`<div class="admin-row"><strong>${r.companyName||r.name||r.email}</strong><div class="admin-meta">Requests ${r.requestedPlanName} · ${formatTimelineDate(r.createdAt)}${r.message?`<br>${r.message}`:''}</div><button class="btn btn-dark btn-block" style="margin-top:8px" onclick="openPlanRequestReview('${r.id}')">Review request</button></div>`).join('') || `<div class="notice">No pending upgrade requests.</div>`}
 
       <div class="title-row"><h2>Employer plans</h2><span>${(c.employers||[]).length}</span></div>
-      ${(c.employers||[]).map(e=>`<div class="admin-row"><div style="display:flex;justify-content:space-between;gap:10px"><div><strong>${e.companyName||e.name||e.email}</strong><div class="admin-meta">${e.email}<br>${e.planName||cap(e.planCode||'free')} · ${cap(e.status||'active')}${e.accessEndsAt?` · ends ${formatTimelineDate(e.accessEndsAt)}`:''}<br>${Math.max(0,(e.activeJobs||0)-(e.featuredJobs||0))}/${e.activeJobLimit<0?'Unlimited':Math.max(0,(e.activeJobLimit||0)-(e.featuredJobLimit||0))} standard jobs · ${e.featuredJobs||0}/${e.featuredJobLimit<0?'Unlimited':e.featuredJobLimit||0} promoted · </div></div><span class="commercial-badge">${e.planName||cap(e.planCode||'free')}</span></div><button class="btn btn-outline btn-block" style="color:var(--ink);border-color:var(--line-light);margin-top:8px" onclick="openEmployerPlanAdmin('${e.id}')">Manage plan</button></div>`).join('')}
+      ${(c.employers||[]).map(e=>`<div class="admin-row"><div style="display:flex;justify-content:space-between;gap:10px"><div><strong>${e.companyName||e.name||e.email}</strong><div class="admin-meta">${e.email}<br>${e.planName||cap(e.planCode||'free')} · ${cap(e.status||'active')}${e.accessEndsAt?` · ends ${formatTimelineDate(e.accessEndsAt)}`:''}<br>${e.activeJobs||0}/${e.activeJobLimit<0?'Unlimited':e.activeJobLimit||0} total jobs · ${e.featuredJobs||0}/${e.featuredJobLimit<0?'Unlimited':e.featuredJobLimit||0} promoted · </div></div><span class="commercial-badge">${e.planName||cap(e.planCode||'free')}</span></div><button class="btn btn-outline btn-block" style="color:var(--ink);border-color:var(--line-light);margin-top:8px" onclick="openEmployerPlanAdmin('${e.id}')">Manage plan</button></div>`).join('')}
 
       <div class="title-row"><h2>Promo codes</h2><span>${(c.promos||[]).filter(p=>p.active).length} active</span></div>
       <div class="form-card">
@@ -5776,8 +5776,9 @@ function employerJobsAvailability(){
   if(!account || !usage) return null;
   const overallLimit = Number(account.activeJobLimit);
   const promotedLimit = Number(account.featuredJobLimit);
-  const standardLimit = overallLimit < 0 ? -1 : Math.max(0, overallLimit - Math.max(0,promotedLimit));
-  const standardUsed = Math.max(0, Number(usage.activeJobs || 0) - Number(usage.featuredJobs || 0));
+  // Every promoted listing is also an active job and consumes a total slot.
+  const standardLimit = overallLimit;
+  const standardUsed = Math.max(0, Number(usage.activeJobs || 0));
   const promotedUsed = Math.max(0, Number(usage.featuredJobs || 0));
   return {
     planName: account.planName || "Free",
@@ -5798,17 +5799,17 @@ function renderEmployerJobsAvailability(){
     <div class="employer-jobs-allowances-head"><span><strong>${safeText(q.planName)} plan</strong></span><button type="button" class="employer-jobs-text-link" onclick="setTab('billing')">View plans</button></div>
     <div class="employer-jobs-allowance-grid">
       <div class="employer-jobs-allowance">
-        <span class="employer-jobs-allowance-label">Standard jobs left</span>
+        <span class="employer-jobs-allowance-label">Job slots left</span>
         <strong class="employer-jobs-remaining">${formatJobsAllowance(q.standardLeft)}</strong>
         <span class="employer-jobs-used">${q.standardUsed} active${q.standardLimit<0?'':` / ${q.standardLimit} allowed`}</span>
       </div>
       <div class="employer-jobs-allowance promoted">
-        <span class="employer-jobs-allowance-label">Promoted jobs left</span>
+        <span class="employer-jobs-allowance-label">Promotions left</span>
         <strong class="employer-jobs-remaining">${formatJobsAllowance(q.promotedLeft)}</strong>
         <span class="employer-jobs-used">${q.promotedUsed} active${q.promotedLimit<0?'':` / ${q.promotedLimit} allowed`}</span>
       </div>
     </div>
-    <p class="employer-jobs-allowance-note">Active jobs and work experience use the same allowances.</p>
+    <p class="employer-jobs-allowance-note">Promoted jobs count toward your total active job allowance. You can also promote an existing job.</p>
   </section>`;
 }
 
@@ -5875,7 +5876,7 @@ function renderEmployerJobListings(){
 
 function renderEmployerJobs(){
   const q = employerJobsAvailability();
-  const outOfSlots = Boolean(q && q.standardLeft === 0 && q.promotedLeft === 0);
+  const outOfSlots = Boolean(q && q.standardLeft === 0);
   const activeCount = state.postedJobs.filter(j=>j.status==="active").length;
   return `
     <div class="hero employer-jobs-hero"><h1>Jobs</h1><p>Manage your listings and post new opportunities.</p></div>
@@ -6081,7 +6082,7 @@ function renderPostJob(){
         <label>Role description</label>
         <textarea id="jdescription" placeholder="What will this person actually do day-to-day?"></textarea>
 
-        <div class="privacy-toggle"><input type="checkbox" id="jpromoted" ${employerJobsAvailability()?.standardLeft===0 && employerJobsAvailability()?.promotedLeft!==0?'checked':''} ${employerJobsAvailability()?.promotedLeft===0?'disabled':''}><label for="jpromoted" style="margin:0"><strong>Post as promoted job</strong><br><span class="small">${employerJobsAvailability()?.promotedLeft===0?'No promoted slots remaining on your plan.':'Uses one promoted slot and gives this listing priority placement.'}</span></label></div>
+        <div class="privacy-toggle"><input type="checkbox" id="jpromoted" ${employerJobsAvailability()?.promotedLeft===0?'disabled':''}><label for="jpromoted" style="margin:0"><strong>Post as promoted job</strong><br><span class="small">${employerJobsAvailability()?.promotedLeft===0?'No promoted slots remaining on your plan.':'Uses one job slot and one promotion. This listing appears first in the swipe feed.'}</span></label></div>
         <div class="notice"><strong>Matching:</strong> structured pay, work type, availability and location help candidates find this opportunity.</div>
         <button id="publishOpportunityButton" class="btn btn-dark btn-block" onclick="postJob()">${isExperience ? "Publish work experience" : "Publish job"}</button>
       </div>

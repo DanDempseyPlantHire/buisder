@@ -47,7 +47,7 @@ export async function onRequestPatch(context) {
     if(nextStatus==='active'){
       const p=await env.DB.prepare(`SELECT job_id FROM job_promotions WHERE job_id=? AND employer_id=? AND (ends_at IS NULL OR datetime(ends_at)>datetime('now'))`).bind(params.id,user.id).first();
       const slot=await checkJobSlot(env,user.id,{promoted:!!p,excludeJobId:params.id});
-      if(!slot.allowed)return err(`Your ${slot.snapshot.account.planName} plan has reached its ${p?'promoted':'standard'} job allowance.`,403);
+      if(!slot.allowed)return err(`Your ${slot.snapshot.account.planName} plan has reached its ${slot.totalCap>=0&&slot.total>=slot.totalCap?'total active job':'promoted job'} limit. Pause another listing or change plan.`,403);
     }
     await env.DB.prepare("UPDATE jobs SET status=? WHERE id=?")
       .bind(nextStatus, params.id).run();

@@ -213,7 +213,8 @@ export async function checkJobSlot(env, employerId, { promoted=false, excludeJob
   const snap=await getCommercialSnapshot(env, employerId);
   const totalCap=Number(snap.account.activeJobLimit);
   const promotedCap=Number(snap.account.featuredJobLimit);
-  const standardCap=totalCap<0?-1:Math.max(0,totalCap-promotedCap);
+  // Every active listing consumes one total job slot, including promoted listings.
+  const standardCap=totalCap;
   const counts=await env.DB.prepare(`SELECT
     COUNT(*) AS total,
     COALESCE(SUM(CASE WHEN jp.job_id IS NOT NULL THEN 1 ELSE 0 END),0) AS promoted
@@ -223,9 +224,10 @@ export async function checkJobSlot(env, employerId, { promoted=false, excludeJob
     .bind(employerId,excludeJobId,excludeJobId).first();
   const total=Number(counts?.total||0), promotions=Number(counts?.promoted||0);
   const standard=total-promotions;
-  const allowed=(totalCap<0||total<totalCap) && (promoted
-    ? (promotedCap<0||promotions<promotedCap)
-    : (standardCap<0||standard<standardCap));
+  // A promoted listing needs BOTH a total job slot and an available promotion.
+  // A regular listing needs only a total job slot.
+  const allowed=(totalCap<0||total<totalCap)
+    && (!promoted||promotedCap<0||promotions<promotedCap);
   return {allowed,total,promotions,standard,totalCap,promotedCap,standardCap,snapshot:snap};
 }
 

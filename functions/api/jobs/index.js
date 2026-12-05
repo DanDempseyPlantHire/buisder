@@ -17,7 +17,7 @@ export async function onRequestPost(context) {
   if (!title) return err("Job title is required");
   const promoted = body.promoted === true;
   const slot = await checkJobSlot(env,user.id,{promoted});
-  if(!slot.allowed) return err(`Your ${slot.snapshot.account.planName} subscription allows ${slot.standardCap<0?'unlimited':slot.standardCap} standard and ${slot.promotedCap<0?'unlimited':slot.promotedCap} promoted active jobs. Pause a listing or upgrade your plan.`,403);
+  if(!slot.allowed) return err(`Your ${slot.snapshot.account.planName} plan allows ${slot.totalCap<0?'unlimited':slot.totalCap} active job${slot.totalCap===1?'':'s'} in total, including up to ${slot.promotedCap<0?'unlimited':slot.promotedCap} promoted. Close or pause a job, or change plan.`,403);
 
   const profile = await env.DB.prepare(
     "SELECT company_name FROM employer_profiles WHERE user_id = ?"

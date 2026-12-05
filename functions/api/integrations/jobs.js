@@ -31,8 +31,9 @@ export async function onRequestPost({request,env}){
       if(linked?.jobId){
         const was=await env.DB.prepare('SELECT status FROM jobs WHERE id=? AND employer_id=?').bind(linked.jobId,auth.employerId).first();
         if(status==='active' && was?.status!=='active'){
-          const slot=await checkJobSlot(env,auth.employerId,{promoted:false,excludeJobId:linked.jobId});
-          if(!slot.allowed){results.push({externalId,error:'Plan standard job allowance reached'});continue;}
+          const promotion=await env.DB.prepare(`SELECT job_id FROM job_promotions WHERE job_id=? AND employer_id=? AND (ends_at IS NULL OR datetime(ends_at)>datetime('now'))`).bind(linked.jobId,auth.employerId).first();
+          const slot=await checkJobSlot(env,auth.employerId,{promoted:Boolean(promotion),excludeJobId:linked.jobId});
+          if(!slot.allowed){results.push({externalId,error:'Plan total active job allowance reached'});continue;}
         }
         await env.DB.prepare(
           `UPDATE jobs SET title=?,location=?,pay=?,hours=?,experience=?,start_date=?,description=?,tags=?,employment_type=?,min_age=?,pay_min=?,schedule_tags=?,latitude=?,longitude=?,status=? WHERE id=? AND employer_id=?`
@@ -41,7 +42,7 @@ export async function onRequestPost({request,env}){
       }else{
         if(status==='active'){
           const slot=await checkJobSlot(env,auth.employerId,{promoted:false});
-          if(!slot.allowed){results.push({externalId,error:'Plan standard job allowance reached'});continue;}
+          if(!slot.allowed){results.push({externalId,error:'Plan total active job allowance reached'});continue;}
         }
         const id=newId();
         await env.DB.prepare(

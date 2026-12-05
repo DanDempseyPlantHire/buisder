@@ -1,5 +1,5 @@
 import { json, err, newId, requireUser } from "../../../_lib/db.js";
-import { canFeatureJob, checkJobSlot } from "../../../_lib/commercial.js";
+import { canFeatureJob } from "../../../_lib/commercial.js";
 
 export async function onRequestPost(context) {
   const { request, env, params } = context;
@@ -16,10 +16,6 @@ export async function onRequestPost(context) {
   if (!job) return err("Job not found", 404);
 
   if (action === "unfeature") {
-    if(job.status==='active'){
-      const slot=await checkJobSlot(env,user.id,{promoted:false,excludeJobId:job.id});
-      if(!slot.allowed)return err('Your plan has no spare standard job slot. Pause this job or another standard job before removing its promotion.',403);
-    }
     await env.DB.batch([
       env.DB.prepare("DELETE FROM job_promotions WHERE job_id=? AND employer_id=?")
         .bind(job.id, user.id),
