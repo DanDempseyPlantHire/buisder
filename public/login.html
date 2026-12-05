@@ -1611,6 +1611,30 @@
     }
     @media(prefers-reduced-motion:reduce){.app .swipe-simplified{transition:none!important}}
 
+  
+    /* v25.34 — signup account-type contrast and two-part jobseeker name. */
+    html:has(#content .auth-brand) .signup-role-toggle{
+      display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;
+      padding:4px!important;border:1px solid #B7C8D9!important;
+      background:#EBF1F6!important;border-radius:10px!important;
+    }
+    html:has(#content .auth-brand) .form-card .signup-role-toggle button{
+      width:100%;min-height:44px;background:transparent!important;color:#334C63!important;
+      border:1px solid transparent!important;border-radius:7px!important;
+      font-size:14px;font-weight:700;line-height:1.2;
+    }
+    html:has(#content .auth-brand) .form-card .signup-role-toggle button.active,
+    html:has(#content .auth-brand) .form-card .signup-role-toggle button[aria-pressed="true"]{
+      background:#426F9B!important;color:#FFFFFF!important;border-color:#426F9B!important;
+    }
+    html:has(#content .auth-brand) .form-card .signup-role-toggle button:focus-visible{
+      outline:3px solid #83B3DA!important;outline-offset:2px!important;
+    }
+    .signup-name-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .signup-name-fields>div{min-width:0}
+    .signup-name-fields input{width:100%;min-width:0}
+    @media(max-width:350px){.signup-name-fields{grid-template-columns:1fr;gap:0}}
+
   </style>
   <script>try{document.documentElement.setAttribute('data-deas-theme',localStorage.getItem('deas-theme')==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-deas-theme','dark')}</script>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
@@ -2474,12 +2498,19 @@ function renderAuth(){
       <div class="section-pad">
         <div class="form-card">
           <label>I am a</label>
-          <div class="modepill" style="margin:0 0 4px">
-            <button type="button" class="${state.authRole==='jobseeker'?'active':''}" onclick="state.authRole='jobseeker';render()">Job seeker</button>
-            <button type="button" class="${state.authRole==='employer'?'active':''}" onclick="state.authRole='employer';render()">Employer</button>
+          <div class="modepill signup-role-toggle" role="group" aria-label="Account type" style="margin:0 0 8px">
+            <button type="button" aria-pressed="${state.authRole==='jobseeker'}" class="${state.authRole==='jobseeker'?'active':''}" onclick="state.authRole='jobseeker';render()">Job seeker</button>
+            <button type="button" aria-pressed="${state.authRole==='employer'}" class="${state.authRole==='employer'?'active':''}" onclick="state.authRole='employer';render()">Employer</button>
           </div>
-          <label>${state.authRole==='employer' ? 'Business name' : 'First name'}</label>
-          <input id="authName" placeholder="${state.authRole==='employer' ? 'Your Business' : 'Alex'}">
+          ${state.authRole==='employer' ? `
+            <label for="authName">Business name</label>
+            <input id="authName" name="organization" autocomplete="organization" maxlength="120" required placeholder="Business name">
+          ` : `
+            <div class="signup-name-fields">
+              <div><label for="authFirstName">First name</label><input id="authFirstName" name="given-name" autocomplete="given-name" maxlength="60" required placeholder="First name"></div>
+              <div><label for="authLastName">Last name</label><input id="authLastName" name="family-name" autocomplete="family-name" maxlength="60" required placeholder="Last name"></div>
+            </div>
+          `}
           <label>Email</label>
           <input id="authEmail" type="email" placeholder="you@example.com">
           <label>Password</label>
@@ -2539,7 +2570,19 @@ function renderAuth(){
 }
 
 async function doSignup(){
-  const name = document.getElementById("authName").value.trim();
+  // The current account schema stores a display name in users.name.
+  // Join both job-seeker name fields without changing the existing database.
+  const isEmployer = state.authRole === 'employer';
+  const nameFields = isEmployer
+    ? [document.getElementById('authName')]
+    : [document.getElementById('authFirstName'), document.getElementById('authLastName')];
+  for(const field of nameFields){
+    if(!field || !field.value.trim()){
+      if(field){field.setCustomValidity('This field is required.');field.reportValidity();field.addEventListener('input',()=>field.setCustomValidity(''),{once:true});}
+      return;
+    }
+  }
+  const name = nameFields.map(field=>field.value.trim()).join(' ');
   const email = document.getElementById("authEmail").value.trim();
   const password = document.getElementById("authPassword").value;
   try{

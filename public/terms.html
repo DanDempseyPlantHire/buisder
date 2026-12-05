@@ -20,7 +20,9 @@ a:focus-visible{outline-color:#8EB4D2}
 <p class="muted">Effective 28 November 2026 · Version <span id="termsVersion">2026-11-28-v25.30-paid-plans</span></p>
 <p>These terms cover the Deas Jobs website and app, including employer subscriptions. They apply alongside our <a href="/privacy.html">Privacy Notice</a>.</p>
 <h2>1. Who operates Deas Jobs</h2>
-<p>The service is operated by <strong id="controller">[Legal business name required]</strong> at <span id="address">[Business address required]</span>. Support: <a href="mailto:deasjobscontact@gmail.com">deasjobscontact@gmail.com</a>.</p>
+<p>Deas Jobs is the trading name of a partnership registered in Ireland. For support or legal correspondence, email <a href="mailto:deasjobscontact@gmail.com">deasjobscontact@gmail.com</a>.</p>
+<p id="controllerDetails" hidden>Registered operator: <strong id="controller"></strong>.</p>
+<p id="addressDetails" hidden>Business correspondence address: <span id="address"></span>.</p>
 <h2>2. Accounts and eligibility</h2>
 <p>Job seekers must be at least 16. Employers must have authority to represent their business and enter any paid subscription. Keep account information accurate and login details secure. We may verify employer identities and restrict accounts involved in misuse.</p>
 <h2>3. What the service provides</h2>
@@ -35,7 +37,7 @@ a:focus-visible{outline-color:#8EB4D2}
 <tr><td>Diamond</td><td>4</td><td>5</td><td>€44.99</td></tr>
 <tr><td>Ultra</td><td>Unlimited</td><td>Unlimited</td><td>€99.99</td></tr>
 </tbody></table>
-<p>Paid plans renew <strong>automatically every month</strong> until cancelled. The final payable amount is shown at checkout. The operator must disclose the VAT treatment of listed prices before paid launch. Stripe handles checkout and recurring payment collection. A promoted listing receives additional placement priority where available, but views, applications and results are not guaranteed.</p>
+<p>Paid plans renew <strong>automatically every month</strong> until cancelled. The final payable amount is shown at checkout. Any applicable taxes and the total amount payable are shown at checkout. Stripe handles checkout and recurring payment collection. A promoted listing receives additional placement priority where available, but views, applications and results are not guaranteed.</p>
 <p>Plan limits and prices may be updated for new subscriptions. We will notify existing subscribers before any proposed price change affecting their next billing cycle, subject to applicable law. Existing subscriptions are not automatically repriced merely because a listed price changes.</p>
 <h2 id="cancellation">5. Cancellation, refunds and payment issues</h2>
 <p>Employers can cancel through <strong>Plans → Manage subscription</strong> while signed in. Cancellation normally takes effect at the end of the paid billing period; access continues until then. Cancelling stops future renewals but does not automatically refund the current period. Contact support if the portal is unavailable.</p>
@@ -50,5 +52,20 @@ a:focus-visible{outline-color:#8EB4D2}
 <h2>9. Changes, law and support</h2>
 <p>We may update these terms and will give appropriate notice of material changes. Irish law governs these terms, without taking away any mandatory consumer protections applicable to you. For complaints or subscription help, email <a href="mailto:deasjobscontact@gmail.com">deasjobscontact@gmail.com</a>.</p>
 </main><footer class="footerlinks"><a href="/">Home</a><a href="/terms.html">Terms &amp; billing</a><a href="/privacy.html">Privacy</a><a href="/children.html">Young users</a><a href="/cookies.html">Cookies</a><a href="/rights.html">Your rights</a><a href="/contact.html">Contact</a></footer><script>
-(async()=>{try{const r=await fetch('/api/legal/public',{cache:'no-store'});if(!r.ok)return;const x=await r.json();const values={controller:x.controllerName,address:x.controllerAddress,companyRegistration:x.companyRegistration,privacyEmail:x.privacyEmail,supportEmail:x.supportEmail,dpoEmail:x.dpoEmail,termsVersion:x.termsVersion,privacyVersion:x.privacyVersion};for(const [id,value] of Object.entries(values)){const el=document.getElementById(id);if(el&&value)el.textContent=value;}}catch(e){}})();
+(async()=>{
+  try{
+    const r=await fetch('/api/legal/public',{cache:'no-store'});
+    if(!r.ok)return;
+    const x=await r.json();
+    const values={controller:x.controllerName,address:x.controllerAddress,companyRegistration:x.companyRegistration,privacyEmail:x.privacyEmail,supportEmail:x.supportEmail,dpoEmail:x.dpoEmail,termsVersion:x.termsVersion,privacyVersion:x.privacyVersion};
+    const isVerifiedValue=v=>typeof v==='string'&&v.trim()&&!/\[|\]|required|if applicable|tbd|to be confirmed|placeholder/i.test(v);
+    for(const [id,value] of Object.entries(values)){
+      const el=document.getElementById(id);
+      if(!el||!isVerifiedValue(value))continue;
+      el.textContent=value.trim();
+      const wrap=document.getElementById(id==='controller'?'controllerDetails':id==='address'?'addressDetails':id==='companyRegistration'?'registrationDetails':'');
+      if(wrap)wrap.hidden=false;
+    }
+  }catch(e){}
+})();
 </script></body></html>

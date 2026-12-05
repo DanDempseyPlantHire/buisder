@@ -20,7 +20,7 @@ a:focus-visible{outline-color:#8EB4D2}
 <p class="muted">Effective 28 November 2026 · Version <span id="privacyVersion">2026-11-28-v25.30-stripe-billing</span></p>
 <p>We use information to operate accounts, match people with opportunities, manage recruitment and process employer subscriptions.</p>
 <h2>1. Data controller and contact</h2>
-<div class="box legal-meta"><div><strong>Controller</strong><br><span id="controller">[Legal business name required]</span></div><div><strong>Business address</strong><br><span id="address">[Business address required]</span></div><div><strong>Company / registration details</strong><br><span id="companyRegistration">[If applicable]</span></div><div><strong>Privacy contact</strong><br><span id="privacyEmail">deasjobscontact@gmail.com</span></div></div>
+<div class="box legal-meta"><div><strong>Service operator</strong><br>The partners trading as Deas Jobs (Ireland)</div><div id="controllerDetails" hidden><strong>Registered operator</strong><br><span id="controller"></span></div><div id="addressDetails" hidden><strong>Business address</strong><br><span id="address"></span></div><div id="registrationDetails" hidden><strong>Business-name registration</strong><br><span id="companyRegistration"></span></div><div><strong>Privacy contact</strong><br><span id="privacyEmail">deasjobscontact@gmail.com</span></div></div>
 <h2>2. Information we use</h2>
 <p>Account and contact details; employer business profiles; job-seeker preferences, location for matching, CVs and photos where supplied; jobs, applications, messages and interview outcomes; security and support records; consent and account settings; first-party usage analytics and campaign attribution.</p>
 <p>For paid employer plans, we also process the selected plan, subscription and billing status, transaction identifiers and related billing records. <strong>Stripe collects payment-card details directly</strong>; Deas Jobs does not need to store full card numbers or CVCs.</p>
@@ -31,11 +31,26 @@ a:focus-visible{outline-color:#8EB4D2}
 <h2>5. Matching and decisions</h2>
 <p>Jobs are filtered and ranked using stated preferences, availability, distance and opportunity details. Matching does not automatically make hiring decisions for employers or reject candidates. Promoted jobs may receive additional placement priority.</p>
 <h2>6. Retention and transfers</h2>
-<p>We keep information for as long as needed for service delivery, security, disputes and applicable legal obligations, then delete or anonymise it according to the retention schedule. Account deletion may not remove records that must be retained for tax, billing, fraud or legal reasons. Providers may process data outside Ireland or the EEA where lawful transfer protections apply; the operator must confirm those arrangements.</p>
+<p>We keep information for as long as needed for service delivery, security, disputes and applicable legal obligations, then delete or anonymise it according to the retention schedule. Account deletion may not remove records that must be retained for tax, billing, fraud or legal reasons. Some service providers may process information outside the EEA. Contact us for details of relevant international transfers and safeguards.</p>
 <h2>7. Your choices and rights</h2>
 <p>You can edit your profile, manage sharing, export data and request deletion in Account &amp; Privacy. Other rights may include access, correction, restriction, portability and objection. Email <a href="mailto:deasjobscontact@gmail.com">deasjobscontact@gmail.com</a> or use the in-app rights process. You may complain to the Irish <a href="https://www.dataprotection.ie/" target="_blank" rel="noopener">Data Protection Commission</a>.</p>
 <h2>8. Young users, cookies and changes</h2>
 <p>Job seekers must be at least 16. See the <a href="/children.html">Young Users Guide</a> and <a href="/cookies.html">Cookies &amp; Device Storage Notice</a>. Material privacy changes will be communicated and may require a new acknowledgement.</p>
 </main><footer class="footerlinks"><a href="/">Home</a><a href="/terms.html">Terms &amp; billing</a><a href="/privacy.html">Privacy</a><a href="/children.html">Young users</a><a href="/cookies.html">Cookies</a><a href="/rights.html">Your rights</a><a href="/contact.html">Contact</a></footer><script>
-(async()=>{try{const r=await fetch('/api/legal/public',{cache:'no-store'});if(!r.ok)return;const x=await r.json();const values={controller:x.controllerName,address:x.controllerAddress,companyRegistration:x.companyRegistration,privacyEmail:x.privacyEmail,supportEmail:x.supportEmail,dpoEmail:x.dpoEmail,termsVersion:x.termsVersion,privacyVersion:x.privacyVersion};for(const [id,value] of Object.entries(values)){const el=document.getElementById(id);if(el&&value)el.textContent=value;}}catch(e){}})();
+(async()=>{
+  try{
+    const r=await fetch('/api/legal/public',{cache:'no-store'});
+    if(!r.ok)return;
+    const x=await r.json();
+    const values={controller:x.controllerName,address:x.controllerAddress,companyRegistration:x.companyRegistration,privacyEmail:x.privacyEmail,supportEmail:x.supportEmail,dpoEmail:x.dpoEmail,termsVersion:x.termsVersion,privacyVersion:x.privacyVersion};
+    const isVerifiedValue=v=>typeof v==='string'&&v.trim()&&!/\[|\]|required|if applicable|tbd|to be confirmed|placeholder/i.test(v);
+    for(const [id,value] of Object.entries(values)){
+      const el=document.getElementById(id);
+      if(!el||!isVerifiedValue(value))continue;
+      el.textContent=value.trim();
+      const wrap=document.getElementById(id==='controller'?'controllerDetails':id==='address'?'addressDetails':id==='companyRegistration'?'registrationDetails':'');
+      if(wrap)wrap.hidden=false;
+    }
+  }catch(e){}
+})();
 </script></body></html>
