@@ -1800,6 +1800,44 @@
     html[data-deas-theme="light"] .app .notifications-mark-all,
     html[data-deas-theme="light"] .app .notifications-enable{color:#315C7D!important;border-color:#9BB4C8!important}
 
+
+    /* v25.42 — jobseeker shows one current status, not a workflow timeline.
+       This change does not alter employer hiring stages or historical records. */
+    .app .jobseeker-application .app-item{align-items:flex-start}
+    .app .jobseeker-application .app-item .pill{flex-shrink:0;max-width:45%;text-align:center;overflow-wrap:anywhere}
+    .application-current-status{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;padding:10px 12px;border:1px solid #53667A;border-radius:8px}
+    .application-current-status>span:first-child{font-size:12px;font-weight:700}
+
+    /* v25.42 — consistent accessible contrast for app overlays and feedback.
+       Modals/toasts live outside .app and must not inherit the inverted --ink/--paper pair. */
+    html[data-deas-theme="dark"] #modal .sheet{
+      background:#202A34!important;color:#F1F6FA!important;border-color:#58748A!important
+    }
+    html[data-deas-theme="dark"] #modal .sheet :is(h1,h2,h3,h4,p,label,small,.small,summary,.title-row span,.application-current-status>span:first-child){color:#E8F0F7!important}
+    html[data-deas-theme="dark"] #modal .sheet .notice{background:#2A3B4D!important;color:#E3EDF6!important;border:1px solid #4C6882!important}
+    html[data-deas-theme="dark"] #modal .sheet :is(input,textarea,select){background:#151F29!important;color:#F1F6FA!important;border-color:#607A90!important}
+    html[data-deas-theme="dark"] #modal .sheet :is(input,textarea)::placeholder{color:#AEC0CE!important}
+    html[data-deas-theme="dark"] #modal .sheet .btn-outline{background:#283947!important;color:#F1F6FA!important;border-color:#7C9CB7!important}
+    html[data-deas-theme="dark"] #modal .sheet .message-bubble{background:#304555!important;color:#F0F5F9!important}
+    html[data-deas-theme="dark"] #modal .sheet .message-bubble.mine{background:#416B8B!important;color:#FFFFFF!important}
+    html[data-deas-theme="dark"] #modal .sheet .message-meta{color:inherit!important;opacity:.82}
+    html[data-deas-theme="dark"] .app .jobseeker-application .btn-outline{color:#E8F0F7!important;border-color:#7695B0!important}
+    html[data-deas-theme="dark"] #toast{background:#30485C!important;color:#FFFFFF!important;border:1px solid #80A7C6!important;box-shadow:0 10px 28px rgba(0,0,0,.35)!important}
+    html[data-deas-theme="dark"] #modal .application-current-status{background:#273846!important;border-color:#546A7E!important}
+
+    html[data-deas-theme="light"] #modal .sheet{background:#FFFFFF!important;color:#243746!important;border-color:#C4D3DF!important}
+    html[data-deas-theme="light"] #modal .sheet :is(h1,h2,h3,h4,p,label,small,.small,summary,.title-row span,.application-current-status>span:first-child){color:#283E50!important}
+    html[data-deas-theme="light"] #modal .sheet .notice{background:#EDF4F9!important;color:#385269!important;border:1px solid #CBDCE9!important}
+    html[data-deas-theme="light"] #modal .sheet :is(input,textarea,select){background:#FFFFFF!important;color:#243746!important;border-color:#A7BDCE!important}
+    html[data-deas-theme="light"] #modal .sheet .btn-outline{background:#F1F6FA!important;color:#315C7D!important;border-color:#90AFC7!important}
+    html[data-deas-theme="light"] #modal .sheet .message-bubble{background:#EAF1F7!important;color:#243746!important}
+    html[data-deas-theme="light"] #modal .sheet .message-bubble.mine{background:#416B8B!important;color:#FFFFFF!important}
+    html[data-deas-theme="light"] #modal .sheet .message-meta{color:inherit!important;opacity:.8}
+    html[data-deas-theme="light"] .app .jobseeker-application .btn-outline{color:#315C7D!important;border-color:#91B0C7!important}
+    html[data-deas-theme="light"] #toast{background:#E9F3FA!important;color:#1B3A52!important;border:1px solid #8FB0C9!important;box-shadow:0 10px 25px rgba(38,60,78,.17)!important}
+    html[data-deas-theme="light"] #modal .application-current-status{background:#F2F7FA!important;border-color:#C7D7E4!important}
+    #modal .sheet :is(.message-bubble,.message-bubble.mine) .btn-outline{color:inherit!important;border-color:currentColor!important}
+
 </style>
   <script>try{document.documentElement.setAttribute('data-deas-theme',localStorage.getItem('deas-theme')==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-deas-theme','dark')}</script>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
@@ -2025,51 +2063,6 @@ function applicationStatusClass(a){
   if(["interview_declined","offer_declined","withdrawn"].includes(a.status)) return "soft";
   if(a.status==="unsuccessful") return "bad";
   return "soft";
-}
-
-function workflowStepClass(a, step){
-  const order = {
-    applied:0,
-    shortlisted:1,
-    interview_invited:2,
-    invited:2,
-    interview_accepted:3,
-    interview_declined:3,
-    interview_completed:4,
-    offer_made:5,
-    offer_accepted:6,
-    offer_declined:6,
-    hired:7
-  };
-  const here = order[a.status] ?? 0;
-  const target = order[step];
-  if(here > target) return "done";
-  if(here === target) return "current";
-  return "";
-}
-
-function renderWorkflowSteps(a){
-  if(a.status==="unsuccessful"){
-    return `<div class="final-state unsuccessful">Application closed · Unsuccessful</div>`;
-  }
-  if(a.status==="withdrawn"){
-    return `<div class="final-state withdrawn">Application closed · Withdrawn</div>`;
-  }
-
-  const interviewOutcome = a.status==="interview_declined" ? "Interview declined" : "Interview accepted";
-  const offerOutcome = a.status==="offer_declined" ? "Offer declined" : "Offer accepted";
-  return `
-    <div class="workflow-steps">
-      <span class="workflow-step ${workflowStepClass(a,"applied")}">Applied</span>
-      <span class="workflow-step ${workflowStepClass(a,"shortlisted")}">Shortlisted</span>
-      <span class="workflow-step ${workflowStepClass(a,"interview_invited")}">Interview invited</span>
-      <span class="workflow-step ${workflowStepClass(a,"interview_accepted")}">${interviewOutcome}</span>
-      <span class="workflow-step ${workflowStepClass(a,"interview_completed")}">Interview complete</span>
-      <span class="workflow-step ${workflowStepClass(a,"offer_made")}">Offer</span>
-      <span class="workflow-step ${workflowStepClass(a,"offer_accepted")}">${offerOutcome}</span>
-      <span class="workflow-step ${workflowStepClass(a,"hired")}">Hired</span>
-    </div>
-  `;
 }
 
 function unreadInterviewCount(){
@@ -3471,7 +3464,7 @@ function renderApplied(){
           const hasInterview = !!a.interviewAt && ["interview_invited","interview_accepted","interview_declined","interview_completed"].includes(a.status);
           const interviewClass = a.interviewStatus==="declined" ? "declined" : (a.interviewStatus==="accepted" ? "" : "pending");
           return `
-          <div class="card list-card">
+          <div class="card list-card jobseeker-application">
             <div class="app-item">
               <div>
                 <div style="font-weight:900">${a.title}</div>
@@ -3479,11 +3472,6 @@ function renderApplied(){
               </div>
               <span class="pill ${applicationStatusClass(a)}">${applicationStatusLabel(a)}</span>
             </div>
-            ${renderWorkflowSteps(a)}
-            <details style="margin:10px 0">
-              <summary style="font-size:12px;font-weight:800;cursor:pointer">Application timeline</summary>
-              ${renderApplicationTimeline(a, "jobseeker")}
-            </details>
 
             ${hasInterview ? `
               <div class="interview-box ${interviewClass}">
@@ -3531,8 +3519,8 @@ function renderApplied(){
               <button class="btn btn-outline btn-block" style="margin-bottom:9px" onclick="removeApplication('${a.id}')">Remove application</button>
             ` : ""}
 
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn btn-dark" onclick="showApplicationProfile('${a.jobId}')">View application</button><button class="btn btn-outline" style="color:var(--ink);border-color:var(--line-light)" onclick="openMessages('${a.id}')">Messages</button></div>
-            ${hasInterview ? `<a class="btn btn-outline btn-block" style="color:var(--ink);border-color:var(--line-light);margin-top:8px;text-decoration:none" href="/api/integrations/interviews/${a.id}">Add interview to calendar</a>` : ''}
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn btn-dark" onclick="showApplicationProfile('${a.jobId}')">View application</button><button class="btn btn-outline" onclick="openMessages('${a.id}')">Messages</button></div>
+            ${hasInterview ? `<a class="btn btn-outline btn-block" style="margin-top:8px;text-decoration:none" href="/api/integrations/interviews/${a.id}">Add interview to calendar</a>` : ''}
           </div>
         `}).join('') : `
           <div class="card dark empty">
@@ -4394,11 +4382,7 @@ function showApplicationProfile(jobId){
     <p><strong>CV:</strong> ${p.cv_filename || "No CV attached"}</p>
     ${p.cv_url ? `<a class="btn btn-outline btn-block" href="${p.cv_url}" target="_blank" rel="noopener">Open my stored CV</a>` : ""}
 
-    ${application ? renderWorkflowSteps(application) : ""}
-    ${application ? `
-      <div class="title-row"><h2>Application timeline</h2><span>History</span></div>
-      ${renderApplicationTimeline(application, "jobseeker")}
-    ` : ""}
+    ${application ? `<div class="application-current-status"><span>Current status</span><span class="pill ${applicationStatusClass(application)}">${safeText(applicationStatusLabel(application))}</span></div>` : ""}
     ${application && application.offerStatus ? `
       <div class="offer-box ${application.offerStatus}">
         <strong>${application.offerStatus==="accepted" ? "Offer accepted" : application.offerStatus==="declined" ? "Offer declined" : "Job offer"}</strong>
