@@ -1712,6 +1712,79 @@
     html[data-deas-theme="light"] .app .employer-applications .applicant-disclosure>summary{color:#223B51!important}
     html[data-deas-theme="light"] .app .employer-applications .applicant-detail-note{background:#EDF4FA;color:#223B51}
     @media(max-width:365px){.app .employer-applications .applicant-compact-head>.pill{max-width:34%;font-size:9px}.app .employer-applications .applicant-data{grid-template-columns:1fr}}
+
+    /* v25.40 — notifications are a screen, navigation sits flush on desktop. */
+    @media(min-width:700px){
+      .bottomnav:not(.hidden){bottom:0!important;left:50%!important;transform:translateX(-50%)!important;width:min(100%,430px)!important}
+      .app:not(.viewport-fit) #content{padding-bottom:max(120px,env(safe-area-inset-bottom))}
+      .app:not(.viewport-fit) #content.admin-nav-space{padding-bottom:185px}
+    }
+    /* Settings rows: labels must not inherit generic form-label margins. */
+    .app .settings-theme-row,.app .settings-language-row{
+      display:grid;grid-template-columns:minmax(0,1fr) minmax(0,155px);
+      align-items:center;gap:12px;padding:13px 14px;min-width:0;
+      color:#E5EDF5!important;line-height:1.35;
+    }
+    .app .settings-theme-row label,.app .settings-language-row label{
+      margin:0!important;padding:0!important;min-width:0;align-self:center;
+      color:#E5EDF5!important;font-size:13px!important;font-weight:650;
+      line-height:1.4;overflow-wrap:break-word;
+    }
+    .app .settings-theme-row select,.app .settings-language-row select{
+      width:100%!important;min-width:0!important;max-width:100%!important;
+      margin:0!important;padding:9px 10px!important;align-self:center;
+      font-size:12px!important;line-height:1.35;color:#EFF6FC!important;
+      background:#263749!important;border:1px solid #637D93!important;
+    }
+    html[data-deas-theme="light"] .app .settings-theme-row,
+    html[data-deas-theme="light"] .app .settings-language-row{color:#273D50!important}
+    html[data-deas-theme="light"] .app .settings-theme-row label,
+    html[data-deas-theme="light"] .app .settings-language-row label{color:#273D50!important}
+    html[data-deas-theme="light"] .app .settings-theme-row select,
+    html[data-deas-theme="light"] .app .settings-language-row select{
+      background:#FFFFFF!important;color:#273D50!important;border-color:#A9BDCD!important;
+    }
+    @media(max-width:350px){.app .settings-theme-row,.app .settings-language-row{grid-template-columns:minmax(0,1fr) minmax(0,125px);gap:8px;padding:12px}}
+    /* Dedicated notification screen with full scroll and consistent dark/light treatment. */
+    .app .notifications-page{padding:18px 16px 140px;min-height:60dvh;color:#EFF5FA}
+    .app .notifications-page-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 0 16px}
+    .app .notifications-page h1{font-size:25px;line-height:1.2;margin:0 0 5px;color:#F1F7FC}
+    .app .notifications-page-subtitle{margin:0;color:#A9BBCD;font-size:12px}
+    .app .notifications-mark-all{flex:0 0 auto;font-size:11px;padding:9px 11px;min-height:36px;border-radius:8px!important;color:#DCE9F4!important;border:1px solid #657D91!important}
+    .app .notifications-list{background:#222D39;border:1px solid #435666;border-radius:11px!important;overflow:hidden}
+    .app .notification-row{display:flex;gap:11px;align-items:flex-start;width:100%;padding:16px 13px;
+      background:transparent;border:0;border-bottom:1px solid #394B5C;color:inherit;text-align:left;cursor:pointer;font:inherit;min-height:82px}
+    .app .notification-row:last-child{border-bottom:0}
+    .app .notification-row:hover,.app .notification-row:focus-visible{background:#2A3D50}
+    .app .notification-indicator{width:7px;height:7px;border-radius:50%!important;background:#75B2E0;margin-top:8px;flex:0 0 auto}
+    .app .notification-row.is-read .notification-indicator{background:transparent}
+    .app .notification-row.is-read{opacity:.78}
+    .app .notification-main{display:flex;flex-direction:column;gap:5px;flex:1;min-width:0}
+    .app .notification-title{color:#F0F6FA;font-weight:700;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+    .app .notification-description{color:#B9CCDC;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+    .app .notification-date{color:#91A7BA;font-size:10px}
+    .app .notification-chevron{color:#9BB8CF;font-size:22px;line-height:1;margin-top:5px;flex:0 0 auto}
+    .app .notifications-empty{text-align:center;border:1px dashed #51697C;border-radius:11px!important;padding:42px 18px;background:#1E2A36}
+    .app .notifications-empty h2{color:#F1F7FC;font-size:17px;margin:12px 0 6px}
+    .app .notifications-empty p{color:#B7C7D5;font-size:12px;line-height:1.5;margin:0}
+    .app .notifications-empty-symbol .nav-icon{height:30px;width:30px;color:#86B3D9}
+    .app .notifications-enable{margin-top:16px;width:100%;color:#D8E9F6!important;border-color:#6D88A0!important}
+    html[data-deas-theme="light"] .app .notifications-page{color:#24394B!important}
+    html[data-deas-theme="light"] .app .notifications-page h1,
+    html[data-deas-theme="light"] .app .notifications-empty h2{color:#24394B!important}
+    html[data-deas-theme="light"] .app .notifications-page-subtitle,
+    html[data-deas-theme="light"] .app .notifications-empty p{color:#5C7184!important}
+    html[data-deas-theme="light"] .app .notifications-list{background:#FFFFFF!important;border-color:#D7E1E9!important}
+    html[data-deas-theme="light"] .app .notification-row{color:#253B4E!important;border-bottom-color:#E4EAF0!important}
+    html[data-deas-theme="light"] .app .notification-row:hover,
+    html[data-deas-theme="light"] .app .notification-row:focus-visible{background:#EDF4FA!important}
+    html[data-deas-theme="light"] .app .notification-title{color:#21374A!important}
+    html[data-deas-theme="light"] .app .notification-description{color:#536B7D!important}
+    html[data-deas-theme="light"] .app .notification-date{color:#6A8293!important}
+    html[data-deas-theme="light"] .app .notifications-empty{background:#F8FAFC!important;border-color:#C7D9E7!important}
+    html[data-deas-theme="light"] .app .notifications-mark-all,
+    html[data-deas-theme="light"] .app .notifications-enable{color:#315C7D!important;border-color:#9BB4C8!important}
+
 </style>
   <script>try{document.documentElement.setAttribute('data-deas-theme',localStorage.getItem('deas-theme')==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-deas-theme','dark')}</script>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
@@ -2013,28 +2086,33 @@ function renderNotificationBell(){
 }
 
 function openNotifications(){
+  // Notifications are a normal app destination, not a modal overlay.
+  return setTab("notifications");
+}
+function renderNotificationsPage(){
   const items = state.notifications || [];
-  openModal(`
-    <div class="title-row" style="margin-top:0">
-      <h2>Notifications</h2>
-      <span>${unreadNotificationCount()} unread</span>
-    </div>
-    ${items.length ? `
-      <button class="btn btn-outline btn-block" style="color:var(--ink);border-color:var(--line-light);margin-bottom:8px" onclick="markAllNotificationsRead()">Mark all as read</button>
+  const unread = unreadNotificationCount();
+  return `<div class="notifications-page section-pad">
+    <div class="notifications-page-header">
       <div>
-        ${items.map(n=>`
-          <div class="notification-item ${n.readAt ? "" : "unread"}" onclick="openNotification('${n.id}')">
-            <div>${n.title}</div>
-            <div class="small" style="margin-top:4px">${n.body}</div>
-            <div class="notification-time">${formatTimelineDate(n.createdAt)}</div>
-          </div>
-        `).join("")}
+        <h1>Notifications</h1>
+        <p class="notifications-page-subtitle">${unread ? `${unread} unread` : "You're all caught up"}</p>
       </div>
-    ` : `<div class="notice">No notifications yet.</div>`}
-    ${("Notification" in window && Notification.permission !== "granted")
-      ? `<button class="btn btn-dark btn-block" style="margin-top:12px" onclick="enableBrowserNotifications()">Enable browser alerts</button>`
-      : ""}
-  `);
+      ${unread ? `<button type="button" class="btn btn-outline notifications-mark-all" onclick="markAllNotificationsRead()">Mark all as read</button>` : ""}
+    </div>
+    ${items.length ? `<div class="notifications-list" role="list" aria-label="Notifications">
+      ${items.map(n=>`<button type="button" class="notification-row ${n.readAt ? "is-read" : "is-unread"}" role="listitem" data-notification-id="${safeText(n.id)}" onclick="openNotification(this.dataset.notificationId)">
+        <span class="notification-indicator" aria-hidden="true"></span>
+        <span class="notification-main">
+          <span class="notification-title">${safeText(n.title || "Deas Jobs update")}</span>
+          <span class="notification-description">${safeText(n.body || "")}</span>
+          <span class="notification-date">${safeText(formatTimelineDate(n.createdAt))}</span>
+        </span>
+        <span class="notification-chevron" aria-hidden="true">›</span>
+      </button>`).join("")}
+    </div>` : `<div class="notifications-empty"><span class="notifications-empty-symbol" aria-hidden="true">${navIcon('notifications')}</span><h2>No notifications yet</h2><p>Updates about applications, interviews and offers will appear here.</p></div>`}
+    ${("Notification" in window && Notification.permission !== "granted") ? `<button type="button" class="btn btn-outline notifications-enable" onclick="enableBrowserNotifications()">Enable browser alerts</button>` : ""}
+  </div>`;
 }
 
 async function openNotification(id){
@@ -2043,7 +2121,6 @@ async function openNotification(id){
   try{
     if(!n.readAt) await api(`/api/notifications/${id}`, {method:"POST"});
   }catch(e){}
-  closeModal();
   await loadBootstrap();
   if(n.applicationId){
     state.tab = state.mode==="jobseeker" ? "applications" : state.mode==="employer" ? "applicants" : state.tab;
@@ -2055,8 +2132,8 @@ async function markAllNotificationsRead(){
   try{
     await api("/api/notifications/read-all", {method:"POST"});
     await loadBootstrap();
+    // Stay on the notifications page and update the unread badge in place.
     render();
-    openNotifications();
   }catch(e){ toast(e.message); }
 }
 
@@ -2841,10 +2918,10 @@ function renderNav(){
   const unreadInterviews = state.mode==="jobseeker" ? unreadInterviewCount() : 0;
   const unreadAlerts = unreadNotificationCount();
   const items = state.mode==="jobseeker"
-    ? [["feed","Jobs","jobs"],["work-experience","Work experience","experience"],["applications",`Applied${unreadInterviews ? ` (${unreadInterviews})` : ""}`,"applied"],["profile","Profile","profile"],["notifications","Notifications","notifications"],["settings","Settings","settings"]]
+    ? [["feed","Jobs","jobs"],["work-experience","Work experience","experience"],["applications",`Applied${unreadInterviews ? ` (${unreadInterviews})` : ""}`,"applied"],["profile","Profile","profile"],["notifications","Alerts","notifications"],["settings","Settings","settings"]]
     : state.mode==="employer"
       ? [["home","Dashboard","dashboard"],["employer-analytics","Analytics","analytics"],["post","Jobs","jobs"],["applicants","Applicants","applicants"],["billing","Plans","plans"],["profile","Business","business"],["notifications","Alerts","notifications"],["settings","Settings","settings"]]
-      : [["admin-home","Admin","dashboard"],["admin-growth","Growth","growth"],["admin-analytics","Analytics","analytics"],["admin-commercial","Plans","plans"],["admin-risk","Risk","risk"],["admin-reports","Reports","reports"],["verifications","Verify","verify"],["admin-users","Users","users"],["admin-jobs","Jobs","jobs"],["notifications","Notifications","notifications"],["settings","Settings","settings"]];
+      : [["admin-home","Admin","dashboard"],["admin-growth","Growth","growth"],["admin-analytics","Analytics","analytics"],["admin-commercial","Plans","plans"],["admin-risk","Risk","risk"],["admin-reports","Reports","reports"],["verifications","Verify","verify"],["admin-users","Users","users"],["admin-jobs","Jobs","jobs"],["notifications","Alerts","notifications"],["settings","Settings","settings"]];
   nav.style.removeProperty("grid-template-columns");
   nav.style.setProperty("--nav-count", String(items.length));
   nav.classList.toggle("employer-nav", state.mode==="employer");
@@ -2853,7 +2930,7 @@ function renderNav(){
   document.getElementById("content").classList.toggle("employer-nav-space", state.mode==="employer");
   nav.innerHTML = items.map(([key,label,icon]) => {
     const notification = key === "notifications";
-    return `<button type="button" class="nav-button ${!notification && state.tab===key ? 'active' : ''}" aria-label="${notification ? `Notifications${unreadAlerts ? `, ${unreadAlerts} unread` : ''}` : label}" ${!notification ? `aria-current="${state.tab===key ? 'page' : 'false'}"` : ''} onclick="${notification ? 'openNotifications()' : `setTab('${key}')`}"><span class="nav-icon-wrap">${navIcon(icon)}${notification && unreadAlerts ? `<span class="nav-unread-count" id="navNotifyCount">${unreadAlerts>99 ? '99+' : unreadAlerts}</span>` : ''}</span><span class="nav-label">${label}</span></button>`;
+    return `<button type="button" class="nav-button ${state.tab===key ? 'active' : ''}" aria-label="${notification ? `Notifications${unreadAlerts ? `, ${unreadAlerts} unread` : ''}` : label}" aria-current="${state.tab===key ? 'page' : 'false'}" onclick="setTab('${key}')"><span class="nav-icon-wrap">${navIcon(icon)}${notification && unreadAlerts ? `<span class="nav-unread-count" id="navNotifyCount">${unreadAlerts>99 ? '99+' : unreadAlerts}</span>` : ''}</span><span class="nav-label">${label}</span></button>`;
   }).join("");
 }
 
@@ -2891,6 +2968,7 @@ function render(){
   renderNotificationBell();
   document.getElementById("content").innerHTML =
     state.tab === "settings" ? renderSettings() :
+    state.tab === "notifications" ? renderNotificationsPage() :
     state.mode==="admin"
       ? renderAdmin()
       : (needsOnboarding() ? renderOnboarding() : (state.mode==="jobseeker" ? renderJobseeker() : renderEmployer()));
@@ -3625,7 +3703,7 @@ function renderSettings(){
     <section class="settings-group" aria-label="Preferences">
       <h2>Preferences</h2>
       <div class="settings-theme-row"><label for="settingsTheme">Theme</label>
-        <select id="settingsTheme" data-no-translate aria-label="Colour theme" onchange="setDeasTheme(this.value)">
+        <select id="settingsTheme" aria-label="Colour theme" onchange="setDeasTheme(this.value)">
           <option value="dark" ${document.documentElement.getAttribute("data-deas-theme") !== "light" ? "selected" : ""}>Dark mode</option>
           <option value="light" ${document.documentElement.getAttribute("data-deas-theme") === "light" ? "selected" : ""}>Light mode</option>
         </select>
@@ -4652,7 +4730,7 @@ function renderAdminAnalytics(){
         <div class="analytics-panel-head"><div><h2>Demand by location</h2></div></div>
         <div class="rank-list">${(a.locations||[]).map(x=>`<div class="rank-item"><div class="rank-title">${safeText(x.location)}</div><div class="rank-stats"><div class="rank-stat"><strong>${x.jobs}</strong><span>Jobs</span></div><div class="rank-stat"><strong>${x.applications}</strong><span>Apps</span></div><div class="rank-stat"><strong>${x.hires}</strong><span>Hires</span></div></div></div>`).join("")||`<div class="panel-sub">No location data yet.</div>`}</div>
       </section>
-      <div class="analytics-footnote"><strong>Measurement note:</strong> ${safeText(a.notes.engagementTracking)} ${safeText(a.notes.historicalSwipeCaveat)}</div>
+
     </div>
   </div>`;
 }
@@ -4676,7 +4754,7 @@ function renderEmployerAnalytics(){
       <section class="analytics-panel"><div class="analytics-panel-head"><div><h2>Your funnel</h2><div class="panel-sub">${analyticsPeriodLabel(a.period.days)}</div></div></div>${renderFunnelStack([{label:"Applications",value:f.applications},{label:"Shortlisted",value:f.shortlisted},{label:"Interviews",value:f.interviews},{label:"Offers",value:f.offers},{label:"Offers accepted",value:f.offersAccepted},{label:"Hired",value:f.hired}])}</section>
       <section class="analytics-panel"><div class="analytics-panel-head"><div><h2>Conversion rates</h2></div></div>${renderConversionGrid([{label:"Shortlist rate",value:analyticsPct(a.rates.shortlistRate)},{label:"Interview rate",value:analyticsPct(a.rates.interviewRate)},{label:"Offer rate",value:analyticsPct(a.rates.offerRate)},{label:"Offer acceptance",value:analyticsPct(a.rates.offerAcceptance)}])}</section>
       <section class="analytics-panel"><div class="analytics-panel-head"><div><h2>Job performance</h2><div class="panel-sub">${a.kpis.activeJobs} active job(s)</div></div></div><div class="rank-list">${(a.jobs||[]).map(j=>`<div class="rank-item"><div class="rank-title">${safeText(j.title)}<small>${safeText(j.location||"")} · ${cap(j.status||"")}</small></div><div class="rank-stats"><div class="rank-stat"><strong>${j.applications}</strong><span>Apps</span></div><div class="rank-stat"><strong>${j.interviews}</strong><span>Interviews</span></div><div class="rank-stat"><strong>${j.offers}</strong><span>Offers</span></div><div class="rank-stat"><strong>${j.hires}</strong><span>Hires</span></div></div></div>`).join("")||`<div class="panel-sub">No jobs yet.</div>`}</div></section>
-      <div class="analytics-footnote">${safeText(a.notes.engagementTracking)}</div>
+
     </div>
   </div>`;
 }
