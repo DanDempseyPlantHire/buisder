@@ -15,6 +15,22 @@
       es:"Todos los candidatos de Deas Jobs tienen al menos 16 años. Incluye solo funciones y horarios que cumplan las normas para jóvenes de 16 y 17 años."
     }
   });
+  Object.assign(STRINGS,{
+    "Application details":{ga:"Sonraí an iarratais",es:"Detalles de la solicitud"},
+    "Application history":{ga:"Stair an iarratais",es:"Historial de la solicitud"},
+    "Send offer":{ga:"Seol tairiscint",es:"Enviar oferta"},
+    "Edit offer":{ga:"Cuir tairiscint in eagar",es:"Editar oferta"},
+    "Send revised offer":{ga:"Seol tairiscint leasaithe",es:"Enviar oferta revisada"},
+    "View applicant":{ga:"Féach ar an iarratasóir",es:"Ver candidato"},
+    "Remove shortlist":{ga:"Bain den ghearrliosta",es:"Quitar de la preselección"},
+    "Mark interview complete":{ga:"Marcáil an t-agallamh críochnaithe",es:"Marcar entrevista completada"},
+    "Application history":{ga:"Stair an iarratais",es:"Historial de la solicitud"},
+    "Not supplied":{ga:"Níor tugadh é",es:"No indicado"},
+    "Pay not specified":{ga:"Pá gan sonrú",es:"Salario no indicado"},
+    "Reschedule interview":{ga:"Athsceidealú agallaimh",es:"Reprogramar entrevista"},
+    "Mark unsuccessful":{ga:"Marcáil nár éirigh leis",es:"Marcar como no seleccionado"},
+    "Mark as hired":{ga:"Marcáil mar fhostaithe",es:"Marcar como contratado"}
+  });
   const originals = new WeakMap();
   const originalAttributes = new WeakMap();
   let language='en';

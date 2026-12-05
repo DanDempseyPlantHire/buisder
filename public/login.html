@@ -1683,6 +1683,35 @@
     html[data-deas-theme="light"] .app .commercial-badge.best-value {
       background:#176B67!important;color:#FFFFFF!important;border-color:#176B67!important;
     }
+
+    /* v25.39 — single current stage, quick offer, expandable applicant information. */
+    .app .employer-applications .applicant-compact-card{padding:12px 13px;margin-bottom:9px;border-radius:10px!important}
+    .app .employer-applications .applicant-compact-head{gap:9px;justify-content:flex-start;align-items:center;min-width:0}
+    .app .employer-applications .applicant-photo{width:43px;height:43px;min-width:43px;border-radius:8px;flex-shrink:0}
+    .app .employer-applications .applicant-compact-identity{flex:1;min-width:0;display:grid;gap:3px;line-height:1.2}
+    .app .employer-applications .applicant-compact-identity strong{font-size:14px;overflow-wrap:anywhere}
+    .app .employer-applications .applicant-compact-identity .small{font-size:11px;opacity:.8;overflow-wrap:anywhere}
+    .app .employer-applications .applicant-compact-head>.pill{font-size:10px;font-weight:800;line-height:1.25;border-radius:6px;max-width:39%;text-align:center;white-space:normal}
+    .app .employer-applications .applicant-primary-action{margin:11px 0 0;width:100%;min-height:42px;border-radius:7px!important;font-weight:800}
+    .app .employer-applications .applicant-disclosure{margin-top:9px;border-top:1px solid var(--line-dark,#42546A)}
+    .app .employer-applications .applicant-disclosure>summary{list-style:none;padding:12px 2px 3px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;color:var(--text,#EDF3FA)}
+    .app .employer-applications .applicant-disclosure>summary::-webkit-details-marker{display:none}
+    .app .employer-applications .applicant-disclosure>summary::after{content:'⌄';font-size:20px;line-height:15px;opacity:.75;transform:rotate(0);transition:transform .15s}
+    .app .employer-applications .applicant-disclosure[open]>summary::after{transform:rotate(180deg)}
+    .app .employer-applications .applicant-disclosure>summary:focus-visible{outline:2px solid #78B1E2;outline-offset:3px}
+    .app .employer-applications .applicant-expanded{padding:11px 0 4px;display:grid;gap:12px}
+    .app .employer-applications .applicant-data{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+    .app .employer-applications .applicant-data>div{display:grid;gap:4px;min-width:0}
+    .app .employer-applications .applicant-data small{font-size:10px;opacity:.72}
+    .app .employer-applications .applicant-data span{font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+    .app .employer-applications .applicant-secondary-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .app .employer-applications .applicant-secondary-actions .btn{min-width:0;font-size:11px;padding:10px 5px;line-height:1.25;text-decoration:none;min-height:38px;border-radius:7px!important}
+    .app .employer-applications .applicant-detail-note{font-size:12px;line-height:1.5;padding:10px;border-radius:6px;background:rgba(88,139,174,.1);overflow-wrap:anywhere}
+    .app .employer-applications .applicant-history{font-size:12px;border-top:1px solid var(--line-dark,#42546A);padding-top:12px}
+    .app .employer-applications .applicant-history>.timeline{margin-top:9px}
+    html[data-deas-theme="light"] .app .employer-applications .applicant-disclosure>summary{color:#223B51!important}
+    html[data-deas-theme="light"] .app .employer-applications .applicant-detail-note{background:#EDF4FA;color:#223B51}
+    @media(max-width:365px){.app .employer-applications .applicant-compact-head>.pill{max-width:34%;font-size:9px}.app .employer-applications .applicant-data{grid-template-columns:1fr}}
 </style>
   <script>try{document.documentElement.setAttribute('data-deas-theme',localStorage.getItem('deas-theme')==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-deas-theme','dark')}</script>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
@@ -3346,7 +3375,7 @@ function renderApplied(){
       
       ${
         visibleApplications.length ? visibleApplications.map(a=>{
-          const hasInterview = !!a.interviewAt && !["unsuccessful","withdrawn"].includes(a.status);
+          const hasInterview = !!a.interviewAt && ["interview_invited","interview_accepted","interview_declined","interview_completed"].includes(a.status);
           const interviewClass = a.interviewStatus==="declined" ? "declined" : (a.interviewStatus==="accepted" ? "" : "pending");
           return `
           <div class="card list-card">
@@ -4302,7 +4331,7 @@ function showApplicationProfile(jobId){
       <button class="btn btn-outline btn-block" style="margin-bottom:10px" onclick="closeModal(); withdrawApplication('${application.id}')">Withdraw application</button>
     ` : ""}
 
-    ${application && application.interviewAt ? `
+    ${application && application.interviewAt && ["interview_invited","interview_accepted","interview_declined","interview_completed"].includes(application.status) ? `
       <div class="interview-box ${application.interviewStatus==="declined" ? "declined" : (application.interviewStatus==="accepted" ? "" : "pending")}">
         <strong>${interviewStatusLabel(application)}</strong>
         <div style="margin-top:6px">${formatInterview(application.interviewAt)}</div>
@@ -6142,16 +6171,20 @@ function renderApplicants(){
     (f.jobId==="all" || String(a.jobId)===String(f.jobId)) &&
     applicantMatchesStatus(a, f.status)
   );
-
+  const closed = new Set(["hired","unsuccessful","withdrawn"]);
+  const canSendOffer = new Set([
+    "applied","shortlisted","interview_invited","interview_accepted",
+    "interview_declined","interview_completed","offer_made","offer_declined"
+  ]);
   return `
-    <div class="section-pad">
+    <div class="section-pad employer-applications">
       <div class="title-row"><h2>Applicants</h2><span>${filteredApplicants.length} shown</span></div>
       <div class="applicant-filters">
-        <select onchange="setApplicantFilter('jobId', this.value)">
+        <select aria-label="Filter by job" onchange="setApplicantFilter('jobId', this.value)">
           <option value="all" ${f.jobId==="all" ? "selected" : ""}>All jobs</option>
-          ${state.postedJobs.map(j=>`<option value="${j.id}" ${String(f.jobId)===String(j.id) ? "selected" : ""}>${j.title}</option>`).join("")}
+          ${state.postedJobs.map(j=>`<option value="${safeText(j.id)}" ${String(f.jobId)===String(j.id) ? "selected" : ""}>${safeText(j.title)}</option>`).join("")}
         </select>
-        <select onchange="setApplicantFilter('status', this.value)">
+        <select aria-label="Filter by application stage" onchange="setApplicantFilter('status', this.value)">
           <option value="all" ${f.status==="all" ? "selected" : ""}>All stages</option>
           <option value="active" ${f.status==="active" ? "selected" : ""}>Active</option>
           <option value="shortlisted" ${f.status==="shortlisted" ? "selected" : ""}>Shortlisted</option>
@@ -6164,166 +6197,65 @@ function renderApplicants(){
       ${!filteredApplicants.length ? `
         <div class="card dark empty">
           <h3 style="margin:0 0 8px">No applicants yet</h3>
-          <p style="color:#cbd5e1">Once your job is live in the swipe feed, people who apply will show up here.</p>
+          <p>Applications will appear here when jobseekers apply.</p>
         </div>
       ` : filteredApplicants.map(a=>`
-        <div class="card list-card">
-          <div class="app-item">
-            ${a.applicantPhoto ? `<div class="applicant-photo"><img src="${a.applicantPhoto}" alt="Applicant photo"></div>` : `<div class="applicant-photo">${(a.applicantName || a.applicantEmail || "U").slice(0,1).toUpperCase()}</div>`}
-            <div style="flex:1">
-              <div style="font-weight:900">${a.applicantName || a.applicantEmail}</div>
-              <div class="small">Applied to ${a.jobTitle}</div>
-              <div class="small">${a.applicantLocation || "Location not set"} · ${a.applicantAvailability || "Availability not set"}</div>
+        <article class="card list-card applicant-compact-card">
+          <div class="app-item applicant-compact-head">
+            ${a.applicantPhoto ? `<div class="applicant-photo"><img src="${safeText(a.applicantPhoto)}" alt="Applicant photo"></div>` : `<div class="applicant-photo">${safeText((a.applicantName || a.applicantEmail || "U").slice(0,1).toUpperCase())}</div>`}
+            <div class="applicant-compact-identity">
+              <strong>${safeText(a.applicantName || a.applicantEmail || "Applicant")}</strong>
+              <span class="small">${safeText(a.jobTitle || "Job")}</span>
             </div>
-            <span class="pill ${applicationStatusClass(a)}">${applicationStatusLabel(a)}</span>
+            <span class="pill ${applicationStatusClass(a)}" aria-label="Current stage: ${safeText(applicationStatusLabel(a))}">${safeText(applicationStatusLabel(a))}</span>
           </div>
-
-          <div class="chips">
-            <span class="chip">${a.applicantSkills || "No skills listed"}</span>
-            ${a.status==="shortlisted" ? `<span class="shortlist-badge">★ Shortlisted</span>` : ""}
-          </div>
-          ${renderWorkflowSteps(a)}
-          <details style="margin:10px 0">
-            <summary style="font-size:12px;font-weight:800;cursor:pointer">Application timeline</summary>
-            ${renderApplicationTimeline(a, "employer")}
-          </details>
-
-          ${a.offerStatus ? `
-      <div class="offer-box ${a.offerStatus}">
-        <strong>${a.offerStatus==="accepted" ? "Offer accepted" : a.offerStatus==="declined" ? "Offer declined" : "Offer sent"}</strong>
-        <div class="offer-grid">
-          <div class="offer-value"><strong>Role</strong><br>${a.offerRoleTitle || a.jobTitle}</div>
-          <div class="offer-value"><strong>Pay</strong><br>${a.offerPay || ""}</div>
-          <div class="offer-value"><strong>Start</strong><br>${a.offerStartDate || ""}</div>
-          <div class="offer-value"><strong>Status</strong><br>${cap(a.offerStatus)}</div>
-        </div>
-        ${a.offerMessage ? `<div style="margin-top:9px">${a.offerMessage}</div>` : ""}
-      </div>
-    ` : ""}
-
-    ${a.status==="interview_completed" ? `
-      <button class="btn btn-good btn-block" style="margin-top:8px" onclick="closeModal(); openOffer('${a.id}')">Make job offer</button>
-    ` : ""}
-    ${["offer_made","offer_declined"].includes(a.status) ? `
-      <button class="btn btn-outline btn-block" style="margin-top:8px" onclick="closeModal(); openOffer('${a.id}')">${a.status==="offer_declined" ? "Send revised offer" : "Edit offer"}</button>
-    ` : ""}
-    ${a.status==="offer_accepted" ? `
-      <button class="btn btn-good btn-block" style="margin-top:8px" onclick="closeModal(); markHired('${a.id}')">Mark as hired</button>
-    ` : ""}
-    ${a.status==="hired" ? `<div class="offer-box accepted"><strong>Hired</strong></div>` : ""}
-
-    ${a.status==="unsuccessful" ? `<div class="final-state unsuccessful">Application closed · Unsuccessful</div>` : ""}
-    ${a.status==="withdrawn" ? `<div class="final-state withdrawn">Candidate withdrew this application.</div>` : ""}
-    ${a.status==="hired" ? `<div class="final-state hired">Application closed · Hired</div>` : ""}
-
-    ${!["hired","unsuccessful","withdrawn","offer_accepted"].includes(a.status) ? `
-      <button class="btn btn-bad btn-block" style="margin-bottom:8px" onclick="closeModal(); openMarkUnsuccessful('${a.id}')">Mark unsuccessful</button>
-    ` : ""}
-
-    ${["applied","shortlisted"].includes(a.status) ? `
-            <div style="margin-top:10px">
-              <button class="btn ${a.status==="shortlisted" ? "btn-outline" : "btn-good"} btn-block"
-                onclick="setShortlist('${a.id}', ${a.status==="shortlisted" ? "false" : "true"})">
-                ${a.status==="shortlisted" ? "Remove from shortlist" : "Shortlist candidate"}
-              </button>
-            </div>
-          ` : ""}
-
-          ${a.interviewAt ? `
-            <div class="interview-box ${a.interviewStatus==="declined" ? "declined" : (a.interviewStatus==="accepted" ? "" : "pending")}">
-              <strong>${a.status==="interview_completed" ? "Interview completed" : a.interviewStatus==="accepted" ? "Candidate accepted" : a.interviewStatus==="declined" ? "Candidate declined" : "Interview invitation sent"}</strong>
-              <div style="margin-top:6px"><strong>Date & time:</strong> ${formatInterview(a.interviewAt)}</div>
-              ${a.interviewLocation ? `<div style="margin-top:4px"><strong>Place:</strong> ${a.interviewLocation}</div>` : ""}
-              ${a.interviewMessage ? `<div style="margin-top:4px"><strong>Message:</strong> ${a.interviewMessage}</div>` : ""}
-            </div>
-          ` : ""}
-
-          ${a.status==="applied" ? `
-            <div class="notice" style="margin-top:12px"><strong>Shortlist first.</strong> Move this candidate to the shortlist before inviting them to interview.</div>
-          ` : ["shortlisted","interview_invited","interview_accepted","interview_declined","interview_completed"].includes(a.status) ? `
-          <div style="margin-top:14px;border-top:1px solid #e5e7eb;padding-top:14px">
-            <div style="font-weight:900;margin-bottom:8px">${a.interviewAt ? "Interview stage" : "Invite shortlisted candidate to interview"}</div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-              <div>
-                <label>Date</label>
-                <input id="ivDate-${a.id}" type="date" value="${a.interviewAt ? a.interviewAt.slice(0,10) : ""}">
-              </div>
-              <div>
-                <label>Time</label>
-                <input id="ivTime-${a.id}" type="time" value="${a.interviewAt ? a.interviewAt.slice(11,16) : ""}">
-              </div>
-            </div>
-            <label>Place / meeting method</label>
-            <input id="ivPlace-${a.id}" value="${a.interviewLocation || ""}" placeholder="e.g. Main Street store, Teams, phone call">
-            <label>Message to job seeker (optional)</label>
-            <textarea id="ivMessage-${a.id}" placeholder="e.g. Please ask for Sarah at reception.">${a.interviewMessage || ""}</textarea>
-            <button class="btn btn-dark btn-block" style="margin-top:10px" onclick="sendInlineInterviewInvite('${a.id}')">
-              ${a.interviewAt ? "Update interview invitation" : "Send interview invitation"}
+          ${canSendOffer.has(a.status) ? `
+            <button type="button" class="btn ${a.status==="offer_made" ? "btn-outline" : "btn-good"} applicant-primary-action" onclick="openOffer('${a.id}')">
+              ${a.status==="offer_made" ? "Edit offer" : a.status==="offer_declined" ? "Send revised offer" : "Send offer"}
             </button>
-          </div>
+          ` : a.status==="offer_accepted" ? `
+            <button type="button" class="btn btn-good applicant-primary-action" onclick="markHired('${a.id}')">Mark as hired</button>
           ` : ""}
-
-          ${a.status==="interview_accepted" ? `
-            <button class="btn btn-good btn-block" style="margin-top:10px" onclick="markInterviewCompleted('${a.id}')">Mark interview completed</button>
-          ` : ""}
-          ${a.status==="interview_completed" ? `
-            <div class="notice" style="margin-top:10px"><strong>Interview completed.</strong> This candidate is ready for the next hiring stage.</div>
-          ` : ""}
-          ${a.status==="interview_completed" ? `
-            <button class="btn btn-good btn-block" style="margin-top:10px" onclick="openOffer('${a.id}')">Make job offer</button>
-          ` : ""}
-
-          ${a.offerStatus ? `
-            <div class="offer-box ${a.offerStatus}">
-              <strong>${a.offerStatus==="accepted" ? "Candidate accepted offer" : a.offerStatus==="declined" ? "Candidate declined offer" : "Offer awaiting candidate response"}</strong>
-              <div class="offer-grid">
-                <div class="offer-value"><strong>Role</strong><br>${a.offerRoleTitle || a.jobTitle}</div>
-                <div class="offer-value"><strong>Pay</strong><br>${a.offerPay || ""}</div>
-                <div class="offer-value"><strong>Start</strong><br>${a.offerStartDate || ""}</div>
-                <div class="offer-value"><strong>Status</strong><br>${cap(a.offerStatus)}</div>
+          <details class="applicant-disclosure">
+            <summary>Application details</summary>
+            <div class="applicant-expanded">
+              <div class="applicant-data">
+                <div><small>Location</small><span>${safeText(a.applicantLocation || "Not supplied")}</span></div>
+                <div><small>Availability</small><span>${safeText(a.applicantAvailability || "Not supplied")}</span></div>
+                <div><small>Skills</small><span>${safeText(a.applicantSkills || "Not supplied")}</span></div>
+                <div><small>Contact</small><span>${safeText(a.applicantEmail || "Not supplied")}</span></div>
               </div>
-              ${a.offerMessage ? `<div style="margin-top:9px">${a.offerMessage}</div>` : ""}
+              ${a.interviewAt && ["interview_invited","interview_accepted","interview_declined","interview_completed"].includes(a.status) ? `
+                <div class="applicant-detail-note"><strong>Interview:</strong> ${safeText(formatInterview(a.interviewAt))}
+                ${a.interviewLocation ? ` · ${safeText(a.interviewLocation)}` : ""}</div>
+              ` : ""}
+              ${a.offerStatus ? `
+                <div class="applicant-detail-note"><strong>Offer ${safeText(cap(a.offerStatus))}:</strong>
+                ${safeText(a.offerRoleTitle || a.jobTitle || "Job")} · ${safeText(a.offerPay || "Pay not specified")}
+                ${a.offerStartDate ? ` · Starts ${safeText(a.offerStartDate)}` : ""}</div>
+              ` : ""}
+              <div class="applicant-secondary-actions">
+                <button type="button" class="btn btn-outline" onclick="viewApplicant('${a.id}')">View applicant</button>
+                <button type="button" class="btn btn-dark" onclick="openMessages('${a.id}')">Messages</button>
+                ${["applied","shortlisted"].includes(a.status) ? `
+                  <button type="button" class="btn btn-outline" onclick="setShortlist('${a.id}', ${a.status==="shortlisted" ? "false" : "true"})">${a.status==="shortlisted" ? "Remove shortlist" : "Shortlist"}</button>` : ""}
+                ${["shortlisted","interview_invited","interview_accepted","interview_declined"].includes(a.status) ? `
+                  <button type="button" class="btn btn-outline" onclick="openInterviewInvite('${a.id}')">${a.interviewAt ? "Reschedule interview" : "Invite to interview"}</button>` : ""}
+                ${a.status==="interview_accepted" ? `
+                  <button type="button" class="btn btn-outline" onclick="markInterviewCompleted('${a.id}')">Mark interview complete</button>` : ""}
+                ${a.interviewAt && ["interview_invited","interview_accepted","interview_declined","interview_completed"].includes(a.status) ? `
+                  <a class="btn btn-outline" href="/api/integrations/interviews/${a.id}">Add to calendar</a>` : ""}
+                ${!closed.has(a.status) && a.status!=="offer_accepted" ? `
+                  <button type="button" class="btn btn-bad" onclick="openMarkUnsuccessful('${a.id}')">Mark unsuccessful</button>` : ""}
+              </div>
+              <div class="applicant-history"><strong>Application history</strong>${renderApplicationTimeline(a, "employer")}</div>
             </div>
-          ` : ""}
-
-          ${a.status==="offer_made" ? `
-            <button class="btn btn-outline btn-block" onclick="openOffer('${a.id}')">Edit / resend offer</button>
-          ` : ""}
-
-          ${a.status==="offer_declined" ? `
-            <button class="btn btn-outline btn-block" onclick="openOffer('${a.id}')">Send revised offer</button>
-          ` : ""}
-
-          ${a.status==="offer_accepted" ? `
-            <button class="btn btn-good btn-block" onclick="markHired('${a.id}')">Mark as hired</button>
-          ` : ""}
-
-          ${a.status==="hired" ? `
-            <div class="offer-box accepted"><strong>Hired</strong><div style="margin-top:5px">The candidate accepted the offer and has been marked hired.</div></div>
-          ` : ""}
-
-          ${a.status==="unsuccessful" ? `
-            <div class="final-state unsuccessful">Application closed · Unsuccessful</div>
-          ` : ""}
-          ${a.status==="withdrawn" ? `
-            <div class="final-state withdrawn">Candidate withdrew this application.</div>
-          ` : ""}
-          ${a.status==="hired" ? `
-            <div class="final-state hired">Application closed · Hired</div>
-          ` : ""}
-
-          ${!["hired","unsuccessful","withdrawn","offer_accepted"].includes(a.status) ? `
-            <button class="btn btn-bad btn-block" style="margin-top:10px" onclick="openMarkUnsuccessful('${a.id}')">Mark unsuccessful</button>
-          ` : ""}
-
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button class="btn btn-outline" onclick="viewApplicant('${a.id}')">View full applicant</button><button class="btn btn-dark" onclick="openMessages('${a.id}')">Messages</button></div>
-          ${a.interviewAt ? `<a class="btn btn-outline btn-block" style="color:var(--ink);border-color:var(--line-light);margin-top:8px;text-decoration:none" href="/api/integrations/interviews/${a.id}">Add interview to calendar</a>` : ''}
-        </div>
-      `).join('')}
+          </details>
+        </article>
+      `).join("")}
     </div>
   `;
 }
-
 
 async function openMessages(applicationId){
   try{
@@ -6378,8 +6310,8 @@ function openOffer(id){
   const a = state.applicants.find(x=>String(x.id)===String(id));
   if(!a) return;
 
-  if(!["interview_completed","offer_made","offer_declined"].includes(a.status)){
-    toast("Complete the interview before making an offer");
+  if(!["applied","shortlisted","interview_invited","interview_accepted","interview_declined","interview_completed","offer_made","offer_declined"].includes(a.status)){
+    toast("This application is no longer open for an offer");
     return;
   }
 
@@ -6498,8 +6430,10 @@ function viewApplicant(id){
     <h3>${a.applicantName || a.applicantEmail}</h3>
     <p>Applied to ${a.jobTitle}</p>
     <div style="margin-bottom:8px"><span class="pill ${applicationStatusClass(a)}">${applicationStatusLabel(a)}</span></div>
-    ${renderWorkflowSteps(a)}
-    <div class="title-row"><h2>Application timeline</h2><span>History</span></div>
+    ${["applied","shortlisted","interview_invited","interview_accepted","interview_declined","interview_completed","offer_made","offer_declined"].includes(a.status) ? `
+      <button class="btn btn-good btn-block" style="margin-bottom:10px" onclick="closeModal();openOffer('${a.id}')">${a.status==="offer_made" ? "Edit offer" : a.status==="offer_declined" ? "Send revised offer" : "Send offer"}</button>
+    ` : ""}
+    <div class="title-row"><h2>Application history</h2><span>History</span></div>
     ${renderApplicationTimeline(a, "employer")}
     <p>${a.applicantLocation || "Location not set"} · ${a.applicantAvailability || "Availability not set"}</p>
     <div class="chips"><span class="chip">${a.applicantSkills || "No skills listed"}</span></div>
@@ -6513,7 +6447,7 @@ function viewApplicant(id){
       <button class="btn btn-bad" onclick="blockUser('${a.applicantId}','${a.applicantName || "this applicant"}')">Block applicant</button>
     </div>
 
-    ${a.interviewAt ? `
+    ${a.interviewAt && ["interview_invited","interview_accepted","interview_declined","interview_completed"].includes(a.status) ? `
       <div class="interview-box ${a.interviewStatus==="declined" ? "declined" : (a.interviewStatus==="accepted" ? "" : "pending")}">
         <strong>${interviewStatusLabel(a)}</strong>
         <div style="margin-top:6px"><strong>Date & time:</strong> ${formatInterview(a.interviewAt)}</div>

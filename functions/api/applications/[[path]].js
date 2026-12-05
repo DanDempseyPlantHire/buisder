@@ -166,8 +166,14 @@ const _handler1 = (() => {
     if (!app) return err("Application not found", 404);
     if (app.employer_id !== user.id) return err("Not your job posting", 403);
 
-    if (!["interview_completed", "offer_made", "offer_declined"].includes(app.status)) {
-      return err("Complete the interview before making an offer");
+    // Employers may offer directly after an application, without a shortlist or interview.
+    // Never reopen withdrawn, unsuccessful, hired or already accepted applications.
+    const offerableStages = new Set([
+      "applied", "shortlisted", "interview_invited", "interview_accepted",
+      "interview_declined", "interview_completed", "offer_made", "offer_declined"
+    ]);
+    if (!offerableStages.has(app.status)) {
+      return err("This application is no longer open for an offer");
     }
 
     const existing = await env.DB.prepare(
@@ -195,6 +201,17 @@ const _handler1 = (() => {
         roleTitle, pay, startDate, message
       ).run();
     }
+
+    // Prevent an outstanding interview response remaining actionable after an offer.
+    // 'declined' is the legacy invite's closed status; this is not recorded as a
+    // candidate-declined application stage or as a candidate decision.
+    await env.DB.prepare(
+      `UPDATE interview_invites
+       SET status='declined',
+           seen_at=COALESCE(seen_at, datetime('now')),
+           updated_at=datetime('now')
+       WHERE application_id=? AND status='pending'`
+    ).bind(params.id).run();
 
     await env.DB.prepare(
       `UPDATE applications
