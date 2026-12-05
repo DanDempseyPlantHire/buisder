@@ -1693,6 +1693,21 @@
     .app .employer-applications .applicant-compact-identity .small{font-size:11px;opacity:.8;overflow-wrap:anywhere}
     .app .employer-applications .applicant-compact-head>.pill{font-size:10px;font-weight:800;line-height:1.25;border-radius:6px;max-width:39%;text-align:center;white-space:normal}
     .app .employer-applications .applicant-primary-action{margin:11px 0 0;width:100%;min-height:42px;border-radius:7px!important;font-weight:800}
+    .app .employer-applications .applicant-stage-controls{margin-top:11px;padding:10px 0 0;border-top:1px solid var(--line-dark,#42546A)}
+    .app .employer-applications .applicant-stage-heading{font-size:11px;letter-spacing:.03em;color:var(--muted,#A6B4C7);font-weight:750;margin-bottom:8px}
+    .app .employer-applications .applicant-stage-buttons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:8px;align-items:stretch}
+    .app .employer-applications .applicant-stage-buttons .btn{width:100%;min-width:0;min-height:40px;padding:9px 10px;font-size:12px;border-radius:7px!important;white-space:normal;line-height:1.3}
+    .app .employer-applications .applicant-stage-wait{display:flex;align-items:center;font-size:12px;font-weight:650;color:var(--text,#EDF3FA);min-height:40px;line-height:1.35}
+    .app .employer-applications .applicant-stage-hint{margin:6px 0 0;font-size:11px;line-height:1.35;color:var(--muted,#A6B4C7)}
+    .app .plan-promotion-explainer{margin:0 0 13px;border:1px solid var(--line-dark,#42546A);border-radius:8px;padding:10px 13px;background:rgba(72,121,160,.12);color:var(--text,#EDF3FA)}
+    .app .plan-promotion-explainer summary{cursor:pointer;font-size:13px;font-weight:800;line-height:1.4}
+    .app .plan-promotion-explainer summary:focus-visible{outline:2px solid #78B1E2;outline-offset:3px}
+    .app .plan-promotion-explainer p{font-size:12px;line-height:1.5;margin:9px 0 0;color:var(--text,#EDF3FA)}
+    html[data-deas-theme="light"] .app .plan-promotion-explainer{background:#EDF4FA;color:#223B51;border-color:#CED9E6}
+    html[data-deas-theme="light"] .app .plan-promotion-explainer p{color:#223B51}
+    html[data-deas-theme="light"] .app .employer-applications .applicant-stage-wait{color:#223B51}
+    html[data-deas-theme="light"] .app .employer-applications .applicant-stage-heading, html[data-deas-theme="light"] .app .employer-applications .applicant-stage-hint{color:#45596B}
+
     .app .employer-applications .applicant-disclosure{margin-top:9px;border-top:1px solid var(--line-dark,#42546A)}
     .app .employer-applications .applicant-disclosure>summary{list-style:none;padding:12px 2px 3px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;color:var(--text,#EDF3FA)}
     .app .employer-applications .applicant-disclosure>summary::-webkit-details-marker{display:none}
@@ -4881,9 +4896,14 @@ function renderCommercialPlan(){
   return `
     <div class="hero">
       <h1>Plans</h1>
-      <p>Each promoted job also uses one total job slot.</p>
+      <p>Choose your job posting and promotion allowances.</p>
     </div>
     <div class="section-pad">
+      <details class="plan-promotion-explainer">
+        <summary>What is a promoted job?</summary>
+        <p>Promoted jobs appear ahead of standard jobs in eligible jobseekers' swipe feeds.</p>
+        <p>Each promoted listing uses one of your total active-job slots <strong>and</strong> one promotion allowance. Promoting improves visibility, but does not guarantee applications.</p>
+      </details>
       ${!billing.enabled ? `<p class="billing-note">Paid plans are not available yet.</p>` : `<p class="billing-note">Plans renew monthly until cancelled. Pay securely with Stripe. <a href="/terms.html#billing" target="_blank" rel="noopener">Billing terms</a></p>`}
       ${billing.canManage ? `<button class="btn btn-outline btn-block" onclick="manageEmployerBilling()">Manage subscription</button>` : ''}
       <button class="btn btn-outline btn-block" onclick="restoreStripeSubscription()">Restore subscription</button>
@@ -6243,6 +6263,37 @@ function setApplicantFilter(name, value){
   render();
 }
 
+// Shows the next valid employer-controlled hiring step without cluttering the card
+// with the entire timeline. "Send offer" remains an optional shortcut at any open stage.
+function renderEmployerNextStage(a){
+  const id = safeText(String(a.id));
+  const status = a.status;
+  const steps = {
+    applied: `<button type="button" class="btn btn-dark" onclick="setShortlist('${id}', true)">Shortlist candidate</button>`,
+    shortlisted: `<button type="button" class="btn btn-dark" onclick="openInterviewInvite('${id}')">Invite to interview</button>`,
+    interview_invited: `<span class="applicant-stage-wait">Waiting for interview reply</span>`,
+    interview_accepted: `<button type="button" class="btn btn-dark" onclick="markInterviewCompleted('${id}')">Mark interview complete</button>`,
+    interview_declined: `<button type="button" class="btn btn-dark" onclick="openInterviewInvite('${id}')">Invite again</button>`,
+    interview_completed: `<button type="button" class="btn btn-dark" onclick="openOffer('${id}')">Send offer</button>`,
+    offer_made: `<button type="button" class="btn btn-outline" onclick="openOffer('${id}')">Edit offer</button>`,
+    offer_declined: `<button type="button" class="btn btn-dark" onclick="openOffer('${id}')">Send revised offer</button>`,
+    offer_accepted: `<button type="button" class="btn btn-good" onclick="markHired('${id}')">Mark as hired</button>`
+  };
+  if(!Object.prototype.hasOwnProperty.call(steps,status)) return '';
+  const directOffer = ["applied", "shortlisted", "interview_invited", "interview_accepted", "interview_declined"].includes(status)
+    ? `<button type="button" class="btn btn-outline" onclick="openOffer('${id}')">Send offer now</button>` : '';
+  const hint = status==='interview_invited'
+    ? `<p class="applicant-stage-hint">You can reschedule the interview under Application details.</p>`
+    : status==='offer_made'
+    ? `<p class="applicant-stage-hint">Waiting for the candidate to respond.</p>`
+    : '';
+  return `<div class="applicant-stage-controls">
+    <div class="applicant-stage-heading">Next step</div>
+    <div class="applicant-stage-buttons">${steps[status]}${directOffer}</div>
+    ${hint}
+  </div>`;
+}
+
 function renderApplicants(){
   const f = state.applicantFilters || {jobId:"all", status:"active"};
   const filteredApplicants = state.applicants.filter(a =>
@@ -6250,10 +6301,6 @@ function renderApplicants(){
     applicantMatchesStatus(a, f.status)
   );
   const closed = new Set(["hired","unsuccessful","withdrawn"]);
-  const canSendOffer = new Set([
-    "applied","shortlisted","interview_invited","interview_accepted",
-    "interview_declined","interview_completed","offer_made","offer_declined"
-  ]);
   return `
     <div class="section-pad employer-applications">
       <div class="title-row"><h2>Applicants</h2><span>${filteredApplicants.length} shown</span></div>
@@ -6287,13 +6334,7 @@ function renderApplicants(){
             </div>
             <span class="pill ${applicationStatusClass(a)}" aria-label="Current stage: ${safeText(applicationStatusLabel(a))}">${safeText(applicationStatusLabel(a))}</span>
           </div>
-          ${canSendOffer.has(a.status) ? `
-            <button type="button" class="btn ${a.status==="offer_made" ? "btn-outline" : "btn-good"} applicant-primary-action" onclick="openOffer('${a.id}')">
-              ${a.status==="offer_made" ? "Edit offer" : a.status==="offer_declined" ? "Send revised offer" : "Send offer"}
-            </button>
-          ` : a.status==="offer_accepted" ? `
-            <button type="button" class="btn btn-good applicant-primary-action" onclick="markHired('${a.id}')">Mark as hired</button>
-          ` : ""}
+          ${renderEmployerNextStage(a)}
           <details class="applicant-disclosure">
             <summary>Application details</summary>
             <div class="applicant-expanded">
