@@ -1635,6 +1635,42 @@
     .signup-name-fields input{width:100%;min-width:0}
     @media(max-width:350px){.signup-name-fields{grid-template-columns:1fr;gap:0}}
 
+
+    /* v25.35 Employer Jobs: one list, inline posting, live standard/promoted quotas. */
+    .employer-jobs-hero{margin-bottom:8px}
+    .employer-jobs-page{padding-top:6px;padding-bottom:24px}
+    .employer-jobs-allowances{background:var(--panel,#222A33);border:1px solid var(--line-dark,#42546A);border-radius:12px!important;padding:14px;color:var(--text,#EDF3FA)}
+    .employer-jobs-allowances-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+    .employer-jobs-allowances-head strong{font-size:14px;color:inherit}
+    .employer-jobs-allowance-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .employer-jobs-allowance{padding:10px 12px;background:rgba(78,128,169,.13);border-left:3px solid #6695BC;border-radius:6px!important;display:flex;flex-direction:column;gap:3px;min-width:0}
+    .employer-jobs-allowance.promoted{background:rgba(195,153,77,.10);border-left-color:#B99A61}
+    .employer-jobs-allowance-label{color:inherit;font-weight:650;font-size:12px}
+    .employer-jobs-remaining{color:inherit;font-size:clamp(23px,6vw,32px);line-height:1.2;font-weight:800;overflow-wrap:anywhere}
+    .employer-jobs-used,.employer-jobs-allowance-note{font-size:11px;opacity:.78;line-height:1.45}
+    .employer-jobs-allowance-note{margin:10px 0 0}
+    .employer-jobs-text-link{background:transparent!important;border:0!important;color:#9CC5ED!important;text-decoration:underline;text-underline-offset:3px;font-size:12px;font-weight:700;cursor:pointer;padding:7px;min-height:36px}
+    .employer-jobs-publish,.employer-jobs-list-section{margin-top:17px}
+    .employer-jobs-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 10px}
+    .employer-jobs-section-head h2{margin:0;font-size:18px;color:inherit}
+    .employer-jobs-section-head span{font-size:11px;opacity:.75}
+    .employer-jobs-publish-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .employer-jobs-publish-actions .btn{min-width:0;white-space:normal;line-height:1.15;border-radius:7px!important}
+    .employer-jobs-publish-actions .btn:disabled{opacity:.5;cursor:not-allowed}
+    .employer-jobs-form{margin-top:12px;border-top:1px solid var(--line-dark,#42546A);scroll-margin-top:65px}
+    .employer-jobs-form-top{display:flex;justify-content:space-between;align-items:center;padding-top:10px}
+    .employer-jobs-form .section-pad{padding:0!important}
+    .employer-jobs-form .section-pad>.title-row{display:none}
+    .employer-jobs-form .form-card{margin-top:8px;border-radius:9px!important}
+    .employer-jobs-list-section .dashboard-list{padding-bottom:10px}
+    .employer-jobs-list-section .list-card{border-radius:9px!important}
+    .employer-jobs-dashboard-link{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;font-size:12px;line-height:1.45}
+    .employer-jobs-dashboard-link span{flex:1;min-width:0}
+    html[data-deas-theme="light"] .employer-jobs-allowances{background:#FFFFFF!important;color:#14243C!important;border-color:#CAD9EB!important}
+    html[data-deas-theme="light"] .employer-jobs-allowance{background:#EEF4FA;color:#14243C!important}
+    html[data-deas-theme="light"] .employer-jobs-allowance.promoted{background:#FAF5EB}
+    html[data-deas-theme="light"] .employer-jobs-text-link{color:#245D9C!important}
+    @media(max-width:375px){.employer-jobs-allowances{padding:10px}.employer-jobs-allowance{padding:9px 7px}.employer-jobs-publish-actions .btn{font-size:12px;padding:10px 5px}}
   </style>
   <script>try{document.documentElement.setAttribute('data-deas-theme',localStorage.getItem('deas-theme')==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-deas-theme','dark')}</script>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
@@ -1726,6 +1762,7 @@ let state = {
   turnstileToken:"",
   turnstileWidgetId:null,
   postOpportunityKind: "job",
+  jobsCreateOpen: false,
   feedFilters: (() => {
     const defaults = {category:"Any", maxDistance:0, minPay:"", employmentType:"Any", experience:"Any", availability:"Any"};
     try{
@@ -2365,8 +2402,11 @@ async function boot(){
 
 async function setTab(tab){
   if(state.mode === "admin" && (tab === "admin-launch" || tab === "admin-compliance")) tab = "admin-home";
-  // The employer's standard Post job tab always starts a regular job listing.
-  if(tab === "post" && state.mode === "employer") state.postOpportunityKind = "job";
+  // Opening Jobs from navigation shows the list; posting starts from the Jobs page.
+  if(tab === "post" && state.mode === "employer") {
+    state.postOpportunityKind = "job";
+    state.jobsCreateOpen = false;
+  }
   state.tab = tab;
   // Reset inherited scroll positions before switching employer screens on iOS.
   if(state.mode === "employer"){
@@ -2761,7 +2801,7 @@ function renderNav(){
   const items = state.mode==="jobseeker"
     ? [["feed","Jobs","jobs"],["work-experience","Work experience","experience"],["applications",`Applied${unreadInterviews ? ` (${unreadInterviews})` : ""}`,"applied"],["profile","Profile","profile"],["notifications","Notifications","notifications"],["settings","Settings","settings"]]
     : state.mode==="employer"
-      ? [["home","Dashboard","dashboard"],["employer-analytics","Analytics","analytics"],["post","Post job","post"],["applicants","Applicants","applicants"],["billing","Plans","plans"],["profile","Business","business"],["notifications","Alerts","notifications"],["settings","Settings","settings"]]
+      ? [["home","Dashboard","dashboard"],["employer-analytics","Analytics","analytics"],["post","Jobs","jobs"],["applicants","Applicants","applicants"],["billing","Plans","plans"],["profile","Business","business"],["notifications","Alerts","notifications"],["settings","Settings","settings"]]
       : [["admin-home","Admin","dashboard"],["admin-growth","Growth","growth"],["admin-analytics","Analytics","analytics"],["admin-commercial","Plans","plans"],["admin-risk","Risk","risk"],["admin-reports","Reports","reports"],["verifications","Verify","verify"],["admin-users","Users","users"],["admin-jobs","Jobs","jobs"],["notifications","Notifications","notifications"],["settings","Settings","settings"]];
   nav.style.removeProperty("grid-template-columns");
   nav.style.setProperty("--nav-count", String(items.length));
@@ -5712,9 +5752,64 @@ function renderIntegrations(){
 }
 
 function startPostOpportunity(kind){
+  openEmployerJobComposer(kind);
+}
+
+function openEmployerJobComposer(kind){
   state.postOpportunityKind = kind === "work-experience" ? "work-experience" : "job";
+  state.jobsCreateOpen = true;
   state.tab = "post";
   render();
+  requestAnimationFrame(() => {
+    document.getElementById("employerJobForm")?.scrollIntoView({block:"start",behavior:"smooth"});
+  });
+}
+
+function closeEmployerJobComposer(){
+  state.jobsCreateOpen = false;
+  render();
+}
+
+function employerJobsAvailability(){
+  const account = state.commercial?.account;
+  const usage = state.commercial?.usage;
+  if(!account || !usage) return null;
+  const overallLimit = Number(account.activeJobLimit);
+  const promotedLimit = Number(account.featuredJobLimit);
+  const standardLimit = overallLimit < 0 ? -1 : Math.max(0, overallLimit - Math.max(0,promotedLimit));
+  const standardUsed = Math.max(0, Number(usage.activeJobs || 0) - Number(usage.featuredJobs || 0));
+  const promotedUsed = Math.max(0, Number(usage.featuredJobs || 0));
+  return {
+    planName: account.planName || "Free",
+    standardLimit, promotedLimit, standardUsed, promotedUsed,
+    standardLeft: standardLimit < 0 ? -1 : Math.max(0, standardLimit-standardUsed),
+    promotedLeft: promotedLimit < 0 ? -1 : Math.max(0, promotedLimit-promotedUsed)
+  };
+}
+
+function formatJobsAllowance(value){
+  return value < 0 ? "Unlimited" : String(value);
+}
+
+function renderEmployerJobsAvailability(){
+  const q = employerJobsAvailability();
+  if(!q) return `<section class="employer-jobs-allowances"><p class="small">Your plan limits are unavailable. Refresh to try again.</p></section>`;
+  return `<section class="employer-jobs-allowances" aria-label="Available job slots">
+    <div class="employer-jobs-allowances-head"><span><strong>${safeText(q.planName)} plan</strong></span><button type="button" class="employer-jobs-text-link" onclick="setTab('billing')">View plans</button></div>
+    <div class="employer-jobs-allowance-grid">
+      <div class="employer-jobs-allowance">
+        <span class="employer-jobs-allowance-label">Standard jobs left</span>
+        <strong class="employer-jobs-remaining">${formatJobsAllowance(q.standardLeft)}</strong>
+        <span class="employer-jobs-used">${q.standardUsed} active${q.standardLimit<0?'':` / ${q.standardLimit} allowed`}</span>
+      </div>
+      <div class="employer-jobs-allowance promoted">
+        <span class="employer-jobs-allowance-label">Promoted jobs left</span>
+        <strong class="employer-jobs-remaining">${formatJobsAllowance(q.promotedLeft)}</strong>
+        <span class="employer-jobs-used">${q.promotedUsed} active${q.promotedLimit<0?'':` / ${q.promotedLimit} allowed`}</span>
+      </div>
+    </div>
+    <p class="employer-jobs-allowance-note">Active jobs and work experience use the same allowances.</p>
+  </section>`;
 }
 
 function updatePostOpportunityForm(){
@@ -5733,56 +5828,20 @@ function updateEditOpportunityForm(){
   document.getElementById("editJobEmploymentRow")?.classList.toggle("hidden", document.getElementById("editJobOpportunity")?.value === "work-experience");
 }
 
-function renderEmployer(){
-  if(state.tab==="billing") return renderCommercialPlan();
-  if(state.tab==="employer-analytics") return renderEmployerAnalytics();
-  if(state.tab==="post") return renderPostJob();
-  if(state.tab==="applicants") return renderApplicants();
-  if(state.tab==="profile") return renderBusinessProfile();
+function renderEmployerJobListings(){
   return `
-    <div class="dashboard-fit">
-    <div class="hero">
-      <h1>Employer dashboard</h1>
-      <p>Post opportunities and manage hiring.</p>
-      <div class="cta-row">
-        <button class="btn btn-light" onclick="startPostOpportunity('job')">Post a job</button>
-        <button class="btn btn-soft" onclick="startPostOpportunity('work-experience')">Post work experience</button>
-        <button class="btn btn-soft" onclick="setTab('applicants')">View applicants</button>
-        <button class="btn btn-soft" onclick="setTab('employer-analytics')">View analytics</button>
-        <button class="btn btn-soft" onclick="setTab('billing')">Plans & billing</button>
-      </div>
-    </div>
-    <div class="section-pad">
-      <div class="verification-card ${businessVerificationClass(state.profile.verification_status)}">
-        <strong>${businessVerificationLabel(state.profile.verification_status)}</strong>
-        <div style="margin-top:4px;font-size:12px">
-          ${state.profile.verification_status==="verified"
-            ? "Your listings show a verified badge."
-            : state.profile.verification_status==="pending"
-              ? "Verification pending."
-              : "Complete your business verification."}
-        </div>
-      </div>
-      <div class="stats">
-        <div class="stat"><strong>${state.postedJobs.filter(j=>j.status==="active").length}</strong><span>Active listings</span></div>
-        <div class="stat"><strong>${state.applicants.length}</strong><span>Applicants</span></div>
-        <div class="stat"><strong>${state.applicants.filter(a=>a.status==="shortlisted").length}</strong><span>Shortlisted</span></div>
-        <div class="stat"><strong>${state.applicants.filter(a=>a.interviewAt && !["unsuccessful","withdrawn"].includes(a.status)).length}</strong><span>Interviews</span></div>
-      </div>
-      <div class="title-row"><h2>Your listings</h2><span>Current</span></div>
-      <div class="dashboard-list">
       ${!state.postedJobs.length ? `
         <div class="card dark empty">
           <h3 style="margin:0 0 8px">No jobs posted yet</h3>
           <p style="color:#cbd5e1">Post a role to reach jobseekers.</p>
-          <button class="btn btn-light btn-block" onclick="setTab('post')">Post a job</button>
+          <button class="btn btn-light btn-block" onclick="startPostOpportunity('job')">Post a job</button>
         </div>
       ` : state.postedJobs.map(j=>`
         <div class="card list-card ${j.is_featured ? 'featured-job' : ''}">
           <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">
             <div>
-              <div style="font-weight:900">${j.title}</div>
-              <div class="small">${isWorkExperience(j) ? "Work experience · " : ""}${j.location} · ${j.pay || "Pay not specified"}</div>
+              <div style="font-weight:900">${safeText(j.title)}</div>
+              <div class="small">${isWorkExperience(j) ? "Work experience · " : ""}${safeText(j.location)} · ${safeText(j.pay || "Pay not specified")}</div>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
               ${j.is_featured ? `<span class="commercial-badge featured">Promoted</span>` : ''}
@@ -5791,7 +5850,7 @@ function renderEmployer(){
           </div>
           <div class="small" style="margin-top:7px">${j.status !== "active" ? "Not visible until reopened" : state.profile.verification_status === "verified" ? "Available in the app and public jobs" : "Available to signed-in jobseekers; public listing requires employer verification"}</div>
           <div class="chips">
-            <span class="chip">${j.hours}</span>
+            <span class="chip">${safeText(j.hours || "Flexible")}</span>
             <span class="chip good">${j.experience==="None" ? "No experience" : j.experience}</span>
             <span class="chip">${state.applicants.filter(a=>a.jobId===j.id).length} applicants</span>
           </div>
@@ -5811,8 +5870,65 @@ function renderEmployer(){
           </div>
         </div>
       `).join('')}
-      </div>
+  `;
+}
+
+function renderEmployerJobs(){
+  const q = employerJobsAvailability();
+  const outOfSlots = Boolean(q && q.standardLeft === 0 && q.promotedLeft === 0);
+  const activeCount = state.postedJobs.filter(j=>j.status==="active").length;
+  return `
+    <div class="hero employer-jobs-hero"><h1>Jobs</h1><p>Manage your listings and post new opportunities.</p></div>
+    <div class="section-pad employer-jobs-page">
+      ${renderEmployerJobsAvailability()}
+      <section class="employer-jobs-publish" aria-label="Post an opportunity">
+        <div class="employer-jobs-section-head"><h2>Post an opportunity</h2></div>
+        <div class="employer-jobs-publish-actions">
+          <button type="button" class="btn btn-dark" onclick="openEmployerJobComposer('job')" ${outOfSlots?'disabled':''}>Post a job</button>
+          <button type="button" class="btn btn-outline" onclick="openEmployerJobComposer('work-experience')" ${outOfSlots?'disabled':''}>Post work experience</button>
+        </div>
+        ${outOfSlots ? `<p class="employer-jobs-allowance-note">No active listing slots left. Close an active job or <button class="employer-jobs-text-link" onclick="setTab('billing')">change plan</button>.</p>` : ''}
+        ${state.jobsCreateOpen ? `<div id="employerJobForm" class="employer-jobs-form"><div class="employer-jobs-form-top"><strong>${state.postOpportunityKind==='work-experience'?'New work experience':'New job'}</strong><button type="button" class="employer-jobs-text-link" onclick="closeEmployerJobComposer()">Cancel</button></div>${renderPostJob()}</div>` : ''}
+      </section>
+      <section class="employer-jobs-list-section" aria-label="Posted jobs">
+        <div class="employer-jobs-section-head"><h2>Posted jobs</h2><span>${activeCount} active · ${state.postedJobs.length} total</span></div>
+        <div class="dashboard-list">${renderEmployerJobListings()}</div>
+      </section>
     </div>
+  `;
+}
+
+function renderEmployer(){
+  if(state.tab==="billing") return renderCommercialPlan();
+  if(state.tab==="employer-analytics") return renderEmployerAnalytics();
+  if(state.tab==="post") return renderEmployerJobs();
+  if(state.tab==="applicants") return renderApplicants();
+  if(state.tab==="profile") return renderBusinessProfile();
+  return `
+    <div class="dashboard-fit">
+      <div class="hero">
+        <h1>Employer dashboard</h1>
+        <p>Manage your hiring.</p>
+        <div class="cta-row">
+          <button class="btn btn-light" onclick="startPostOpportunity('job')">Post a job</button>
+          <button class="btn btn-soft" onclick="startPostOpportunity('work-experience')">Work experience</button>
+          <button class="btn btn-soft" onclick="setTab('post')">Manage jobs</button>
+          <button class="btn btn-soft" onclick="setTab('applicants')">Applicants</button>
+        </div>
+      </div>
+      <div class="section-pad">
+        <div class="verification-card ${businessVerificationClass(state.profile.verification_status)}">
+          <strong>${businessVerificationLabel(state.profile.verification_status)}</strong>
+          <div style="margin-top:4px;font-size:12px">${state.profile.verification_status==="verified" ? "Your listings show a verified badge." : state.profile.verification_status==="pending" ? "Verification pending." : "Complete your business verification."}</div>
+        </div>
+        <div class="stats">
+          <div class="stat"><strong>${state.postedJobs.filter(j=>j.status==="active").length}</strong><span>Active listings</span></div>
+          <div class="stat"><strong>${state.applicants.length}</strong><span>Applicants</span></div>
+          <div class="stat"><strong>${state.applicants.filter(a=>a.status==="shortlisted").length}</strong><span>Shortlisted</span></div>
+          <div class="stat"><strong>${state.applicants.filter(a=>a.interviewAt && !["unsuccessful","withdrawn"].includes(a.status)).length}</strong><span>Interviews</span></div>
+        </div>
+        <div class="employer-jobs-dashboard-link"><span>See all your jobs, edit listings and check available slots.</span><button class="btn btn-soft" onclick="setTab('post')">Open Jobs</button></div>
+      </div>
     </div>
   `;
 }
@@ -5902,7 +6018,6 @@ function renderPostJob(){
   return `
     <div class="section-pad">
       <div class="title-row"><h2>${isExperience ? "Post work experience" : "Post a job"}</h2><span>Employer opportunities</span></div>
-      ${state.commercial ? `<div class="notice"><strong>${state.commercial.account?.planName || 'Current'} plan:</strong> ${Math.max(0,(state.commercial.usage?.activeJobs||0)-(state.commercial.usage?.featuredJobs||0))} standard / ${state.commercial.account?.activeJobLimit < 0 ? 'Unlimited' : Math.max(0,(state.commercial.account?.activeJobLimit||0)-(state.commercial.account?.featuredJobLimit||0))} allowed; ${state.commercial.usage?.featuredJobs||0} promoted / ${state.commercial.account?.featuredJobLimit < 0 ? 'Unlimited' : state.commercial.account?.featuredJobLimit||0} allowed.</div>` : ''}
       <div class="form-card">
         <label>Opportunity type</label>
         <select id="jopportunitykind" onchange="updatePostOpportunityForm()">
@@ -5966,7 +6081,7 @@ function renderPostJob(){
         <label>Role description</label>
         <textarea id="jdescription" placeholder="What will this person actually do day-to-day?"></textarea>
 
-        <div class="privacy-toggle"><input type="checkbox" id="jpromoted"><label for="jpromoted" style="margin:0"><strong>Post as promoted job</strong><br><span class="small">Uses one promoted slot in your subscription and gives the listing priority placement.</span></label></div>
+        <div class="privacy-toggle"><input type="checkbox" id="jpromoted" ${employerJobsAvailability()?.standardLeft===0 && employerJobsAvailability()?.promotedLeft!==0?'checked':''} ${employerJobsAvailability()?.promotedLeft===0?'disabled':''}><label for="jpromoted" style="margin:0"><strong>Post as promoted job</strong><br><span class="small">${employerJobsAvailability()?.promotedLeft===0?'No promoted slots remaining on your plan.':'Uses one promoted slot and gives this listing priority placement.'}</span></label></div>
         <div class="notice"><strong>Matching:</strong> structured pay, work type, availability and location help candidates find this opportunity.</div>
         <button id="publishOpportunityButton" class="btn btn-dark btn-block" onclick="postJob()">${isExperience ? "Publish work experience" : "Publish job"}</button>
       </div>
@@ -6022,7 +6137,8 @@ async function postJob(){
     draftJobLat = null;
     draftJobLng = null;
     await loadBootstrap();
-    state.tab = "home";
+    state.tab = "post";
+    state.jobsCreateOpen = false;
     render();
     toast(isExperience ? "Work experience published" : "Job published");
   } catch(e){ toast(e.message); }
