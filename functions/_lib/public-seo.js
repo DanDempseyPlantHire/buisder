@@ -124,12 +124,19 @@ export function layout({ title, description, canonical, body, jsonLd = null, noi
 export async function listPublicJobs(env, { limit = 100 } = {}) {
   const result = await env.DB.prepare(
     `SELECT j.*, ep.company_name, ep.description AS company_description, ep.website, ep.location AS company_location,
-            ep.logo_key, ep.verification_status
+            ep.logo_key, ep.verification_status,
+            CASE WHEN ub.job_id IS NOT NULL AND datetime(ub.ends_at)>datetime('now') THEN 1 ELSE 0 END AS is_urgent_boosted,
+            CASE WHEN jp.job_id IS NOT NULL AND (jp.ends_at IS NULL OR datetime(jp.ends_at)>datetime('now')) THEN 1 ELSE 0 END AS is_featured,
+            CASE WHEN ca.plan_code IN ('gold','platinum','diamond','ultra') AND (ca.access_ends_at IS NULL OR datetime(ca.access_ends_at)>datetime('now')) THEN ep.enhanced_tagline ELSE '' END AS enhanced_tagline,
+            CASE WHEN ca.plan_code IN ('gold','platinum','diamond','ultra') AND (ca.access_ends_at IS NULL OR datetime(ca.access_ends_at)>datetime('now')) THEN ep.enhanced_benefits ELSE '' END AS enhanced_benefits
      FROM jobs j
      JOIN users u ON u.id=j.employer_id
      JOIN employer_profiles ep ON ep.user_id=j.employer_id
+     LEFT JOIN employer_commercial_accounts ca ON ca.employer_id=j.employer_id
+     LEFT JOIN job_urgent_boosts ub ON ub.job_id=j.id
+     LEFT JOIN job_promotions jp ON jp.job_id=j.id
      WHERE j.status='active' AND u.is_suspended=0 AND ep.verification_status='verified'
-     ORDER BY j.created_at DESC
+     ORDER BY is_urgent_boosted DESC,is_featured DESC,j.created_at DESC
      LIMIT ?`
   ).bind(limit).all();
   return result.results || [];
@@ -138,10 +145,15 @@ export async function listPublicJobs(env, { limit = 100 } = {}) {
 export async function getPublicJob(env, id) {
   return env.DB.prepare(
     `SELECT j.*, ep.company_name, ep.description AS company_description, ep.website, ep.location AS company_location,
-            ep.logo_key, ep.verification_status
+            ep.logo_key, ep.verification_status,
+            CASE WHEN ub.job_id IS NOT NULL AND datetime(ub.ends_at)>datetime('now') THEN 1 ELSE 0 END AS is_urgent_boosted,
+            CASE WHEN ca.plan_code IN ('gold','platinum','diamond','ultra') AND (ca.access_ends_at IS NULL OR datetime(ca.access_ends_at)>datetime('now')) THEN ep.enhanced_tagline ELSE '' END AS enhanced_tagline,
+            CASE WHEN ca.plan_code IN ('gold','platinum','diamond','ultra') AND (ca.access_ends_at IS NULL OR datetime(ca.access_ends_at)>datetime('now')) THEN ep.enhanced_benefits ELSE '' END AS enhanced_benefits
      FROM jobs j
      JOIN users u ON u.id=j.employer_id
      JOIN employer_profiles ep ON ep.user_id=j.employer_id
+     LEFT JOIN employer_commercial_accounts ca ON ca.employer_id=j.employer_id
+     LEFT JOIN job_urgent_boosts ub ON ub.job_id=j.id
      WHERE j.id=? AND j.status='active' AND u.is_suspended=0 AND ep.verification_status='verified'
      LIMIT 1`
   ).bind(id).first();
@@ -149,7 +161,7 @@ export async function getPublicJob(env, id) {
 
 export function jobCard(job) {
   const tags = parseJsonArray(job.tags).slice(0, 5);
-  return `<article class="card job"><h2>${escapeHtml(job.title)}</h2><div class="muted"><strong>${escapeHtml(job.company_name || job.company || "Employer")}</strong>${job.location ? ` · ${escapeHtml(job.location)}` : ""}</div><div class="meta">${job.employment_type ? `<span class="pill">${escapeHtml(job.employment_type)}</span>` : ""}${job.hours ? `<span class="pill">${escapeHtml(job.hours)}</span>` : ""}${job.pay ? `<span class="pill">${escapeHtml(job.pay)}</span>` : ""}${tags.map(t => `<span class="pill">${escapeHtml(t)}</span>`).join("")}</div><div class="actions"><a class="btn secondary" href="${jobPath(job)}">View job</a></div></article>`;
+  return `<article class="card job">${job.is_urgent_boosted ? '<div class="meta"><span class="pill" style="background:#FFF0E1;color:#7D3F14">Urgent hire</span></div>' : ''}<h2>${escapeHtml(job.title)}</h2><div class="muted"><strong>${escapeHtml(job.company_name || job.company || "Employer")}</strong>${job.location ? ` · ${escapeHtml(job.location)}` : ""}</div><div class="meta">${job.employment_type ? `<span class="pill">${escapeHtml(job.employment_type)}</span>` : ""}${job.hours ? `<span class="pill">${escapeHtml(job.hours)}</span>` : ""}${job.pay ? `<span class="pill">${escapeHtml(job.pay)}</span>` : ""}${tags.map(t => `<span class="pill">${escapeHtml(t)}</span>`).join("")}</div><div class="actions"><a class="btn secondary" href="${jobPath(job)}">View job</a></div></article>`;
 }
 
 export function uniqueTaxonomy(jobs) {

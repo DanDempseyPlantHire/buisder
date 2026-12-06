@@ -64,12 +64,20 @@ export async function onRequestPut(context) {
       registrationNumber
     } = body;
 
+    const plan = await env.DB.prepare(`SELECT plan_code AS code, access_ends_at AS endsAt FROM employer_commercial_accounts WHERE employer_id=?`).bind(user.id).first();
+    const enhanced = ['gold','platinum','diamond','ultra'].includes(plan?.code) && (!plan.endsAt || Date.parse(plan.endsAt.replace(' ','T')+'Z')>Date.now());
+    const tagline = String(body.enhancedTagline||'').trim().slice(0,110);
+    const benefits = String(body.enhancedBenefits||'').trim().slice(0,300);
+    if(!enhanced && (tagline||benefits)) return err('Enhanced business profiles require Gold or higher',403);
     await env.DB.prepare(
       `UPDATE employer_profiles
-       SET company_name=?, legal_name=?, location=?, description=?, phone=?, website=?,
+       SET enhanced_tagline=CASE WHEN ?=1 THEN ? ELSE enhanced_tagline END,
+           enhanced_benefits=CASE WHEN ?=1 THEN ? ELSE enhanced_benefits END,
+           company_name=?, legal_name=?, location=?, description=?, phone=?, website=?,
            registration_number=?
        WHERE user_id=?`
     ).bind(
+      enhanced?1:0,tagline,enhanced?1:0,benefits,
       companyName || "",
       legalName || "",
       location || "",

@@ -336,11 +336,19 @@ export async function onRequestGet(context) {
               ep.verification_status AS employer_verification_status,
               ep.website AS employer_website,
               ep.description AS employer_description,
+              CASE WHEN eca.plan_code IN ('gold','platinum','diamond','ultra') AND (eca.access_ends_at IS NULL OR datetime(eca.access_ends_at)>datetime('now')) AND (ca.access_ends_at IS NULL OR datetime(ca.access_ends_at)>datetime('now'))
+                THEN ep.enhanced_tagline ELSE '' END AS employer_tagline,
+              CASE WHEN eca.plan_code IN ('gold','platinum','diamond','ultra') AND (eca.access_ends_at IS NULL OR datetime(eca.access_ends_at)>datetime('now')) AND (ca.access_ends_at IS NULL OR datetime(ca.access_ends_at)>datetime('now'))
+                THEN ep.enhanced_benefits ELSE '' END AS employer_benefits,
+              CASE WHEN ub.job_id IS NOT NULL AND datetime(ub.ends_at)>datetime('now')
+                THEN 1 ELSE 0 END AS is_urgent_boosted,
               CASE WHEN jp.job_id IS NOT NULL
                      AND (jp.ends_at IS NULL OR datetime(jp.ends_at)>datetime('now'))
                    THEN 1 ELSE 0 END AS is_featured
        FROM jobs j
        LEFT JOIN employer_profiles ep ON ep.user_id = j.employer_id
+       LEFT JOIN employer_commercial_accounts eca ON eca.employer_id=j.employer_id
+       LEFT JOIN job_urgent_boosts ub ON ub.job_id=j.id
        LEFT JOIN job_promotions jp ON jp.job_id=j.id
        WHERE j.status = 'active'
          AND NOT EXISTS (
@@ -349,6 +357,7 @@ export async function onRequestGet(context) {
               OR (b.blocker_user_id=j.employer_id AND b.blocked_user_id=?)
          )
        ORDER BY
+         CASE WHEN ub.job_id IS NOT NULL AND datetime(ub.ends_at)>datetime('now') THEN 0 ELSE 1 END,
          CASE WHEN jp.job_id IS NOT NULL
                    AND (jp.ends_at IS NULL OR datetime(jp.ends_at)>datetime('now'))
               THEN 0 ELSE 1 END,
@@ -377,10 +386,13 @@ export async function onRequestGet(context) {
   } : {};
   const { results: postedJobs } = await env.DB.prepare(
     `SELECT j.*,
+            CASE WHEN ub.job_id IS NOT NULL AND datetime(ub.ends_at)>datetime('now') THEN 1 ELSE 0 END AS is_urgent_boosted,
+            ub.ends_at AS urgent_boost_ends_at,
             CASE WHEN jp.job_id IS NOT NULL
                    AND (jp.ends_at IS NULL OR datetime(jp.ends_at)>datetime('now'))
                  THEN 1 ELSE 0 END AS is_featured
      FROM jobs j
+     LEFT JOIN job_urgent_boosts ub ON ub.job_id=j.id
      LEFT JOIN job_promotions jp ON jp.job_id=j.id
      WHERE j.employer_id=?
      ORDER BY j.created_at DESC`

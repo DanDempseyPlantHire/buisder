@@ -1672,6 +1672,10 @@
     html[data-deas-theme="light"] .employer-jobs-text-link{color:#245D9C!important}
     @media(max-width:375px){.employer-jobs-allowances{padding:10px}.employer-jobs-allowance{padding:9px 7px}.employer-jobs-publish-actions .btn{font-size:12px;padding:10px 5px}}
   
+    .commercial-badge.urgent{background:#5C3024!important;border:1px solid #D8844E!important;color:#FFE3C6!important}
+    .enhanced-employer{padding:10px 12px;border:1px solid var(--line-light);border-radius:8px;margin:12px 0}
+    .enhanced-employer p{margin:5px 0}
+    .enhanced-employer-editor{margin:16px 0;padding:13px;border:1px solid var(--line-light);border-radius:9px}
     /* v25.38: Ultra featured plan badge — compact, accessible in dark and light mode. */
     .app .commercial-badge.best-value {
       display:inline-flex;vertical-align:middle;align-items:center;
@@ -2499,6 +2503,15 @@ async function boot(){
   if(state.user) await loadPushConfig();
   render();
   const checkoutReturn=new URLSearchParams(location.search);
+  if(checkoutReturn.get('urgent_boost')==='success'){
+    const boostSession=checkoutReturn.get('session_id')||'';
+    if(boostSession && /^cs_(test_|live_)[A-Za-z0-9_]{5,180}$/.test(boostSession))
+      localStorage.setItem('deas_urgent_boost_session',boostSession);
+    history.replaceState({},'',location.pathname);
+    if(state.user && state.mode==='employer'){
+      state.tab='post';render();await restoreUrgentBoost();
+    }
+  }
   if(checkoutReturn.get('billing')==='success' && state.user && state.mode==='employer'){
     const sessionId=checkoutReturn.get('session_id') || '';
     // Keep the result URL from causing duplicate reconciliation on refresh.
@@ -3132,6 +3145,8 @@ function currentFeedJobs(){
     })
     .map(j => ({...j, _matchScore:scoreJob(j), _distance:jobDistance(j)}))
     .sort((a,b) => {
+      const urgentDelta = Number(Boolean(b.is_urgent_boosted))-Number(Boolean(a.is_urgent_boosted));
+      if(urgentDelta) return urgentDelta;
       const featuredDelta = Number(Boolean(b.is_featured)) - Number(Boolean(a.is_featured));
       if(featuredDelta) return featuredDelta;
       return b._matchScore - a._matchScore;
@@ -3304,6 +3319,7 @@ function renderSwipeCard(job, remaining){
       <div class="job-image">
         <div class="swipe-card-topline">
           <div class="swipe-card-categories">
+            ${job.is_urgent_boosted ? `<span class="commercial-badge urgent">Urgent hire</span>` : ""}
             ${job.is_featured ? `<span class="commercial-badge featured">Promoted</span>` : ""}
             <span class="swipe-industry" data-no-translate>${safeText(industry)}</span>
           </div>
@@ -3349,13 +3365,15 @@ function showJob(id){
     <h3>${j.title}</h3>
     <p><strong>${j.company || "Employer"}</strong> · ${j.location || "Location flexible"}</p>
     <div class="chips">
+      ${j.is_urgent_boosted ? `<span class="commercial-badge urgent">Urgent hire</span>` : ""}
       ${j.is_featured ? `<span class="commercial-badge featured">Promoted</span>` : ""}
       <span class="chip good">Pay shown upfront</span>
       <span class="chip">${j.pay || "On request"}</span>
       <span class="chip">${j.hours || "Flexible"}</span>
       <span class="chip">${j.employment_type || "Part-time"}</span>
     </div>
-    <p>${j.description || "No further description was added for this role."}</p>
+    <p>${safeText(j.description || "No further description was added for this role.")}</p>
+    ${j.employer_tagline || j.employer_benefits ? `<div class="enhanced-employer"><strong>About ${safeText(j.company||'the employer')}</strong>${j.employer_tagline?`<p>${safeText(j.employer_tagline)}</p>`:''}${j.employer_benefits?`<p><b>Workplace benefits:</b> ${safeText(j.employer_benefits)}</p>`:''}</div>`:''}
     ${(j.match?.reasons||[]).length ? `<p class="small"><strong>Why it fits:</strong> ${(j.match.reasons||[]).map(r=>safeText(r)).join(" · ")}</p>` : ""}
     <p class="small"><strong>Start:</strong> ${safeText(j.start_date || "To be agreed")}</p>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px">
@@ -4859,6 +4877,24 @@ async function applyCommercialCode(){
   }catch(e){ toast(e.message); }
 }
 
+async function buyUrgentBoost(jobId){
+  if(!confirm('Purchase Urgent Hiring Boost for €29.99? This puts this job ahead of normal promoted listings for seven days.'))return;
+  try{
+    const data=await api('/api/urgent-boost/checkout',{method:'POST',body:{jobId}});
+    if(data.url?.startsWith('https://checkout.stripe.com/')) window.location.href=data.url;
+    else toast('Stripe Checkout is unavailable');
+  }catch(e){toast(e.message)}
+}
+async function restoreUrgentBoost(){
+  const sid=localStorage.getItem('deas_urgent_boost_session');
+  if(!sid)return toast('No recent boost purchase to restore');
+  try{
+    await api('/api/urgent-boost/reconcile',{method:'POST',body:{sessionId:sid}});
+    localStorage.removeItem('deas_urgent_boost_session');
+    await loadBootstrap();render();toast('Urgent Boost activated');
+  }catch(e){toast(e.message)}
+}
+
 async function toggleFeaturedJob(jobId, featured){
   try{
     await api(`/api/jobs/${jobId}/feature`, {method:'POST', body:{action:featured?'unfeature':'feature'}});
@@ -4888,6 +4924,7 @@ function renderCommercialPlan(){
         <p>Promoted jobs appear ahead of standard jobs in eligible jobseekers' swipe feeds.</p>
         <p>Each promoted listing uses one of your total active-job slots <strong>and</strong> one promotion allowance. Promoting improves visibility, but does not guarantee applications.</p>
       </details>
+      <p class="billing-note">Urgent Boost: €29.99 one-time for 7 days, available from your Jobs page. Ranks your job above other listings.</p>
       ${!billing.enabled ? `<p class="billing-note">Paid plans are not available yet.</p>` : `<p class="billing-note">Plans renew monthly until cancelled. Pay securely with Stripe. <a href="/terms.html#billing" target="_blank" rel="noopener">Billing terms</a></p>`}
       ${billing.canManage ? `<button class="btn btn-outline btn-block" onclick="manageEmployerBilling()">Manage subscription</button>` : ''}
       <button class="btn btn-outline btn-block" onclick="restoreStripeSubscription()">Restore subscription</button>
@@ -4913,7 +4950,7 @@ function renderCommercialPlan(){
             <strong>${safeText(plan.name)}</strong>${plan.code==='ultra' ? ' <span class="commercial-badge best-value">Best Value</span>' : ''}
             <div class="plan-price" style="font-size:19px;margin:6px 0">${commercialPrice(plan)}</div>
             
-            <div class="chips"><span class="chip">${plan.activeJobLimit < 0 ? 'Unlimited' : plan.activeJobLimit} total jobs</span><span class="chip">${plan.featuredJobLimit < 0 ? 'Unlimited promoted jobs' : `Up to ${plan.featuredJobLimit} promoted (included)`}</span></div>
+            <div class="chips"><span class="chip">${plan.activeJobLimit < 0 ? 'Unlimited' : plan.activeJobLimit} total jobs</span><span class="chip">${plan.featuredJobLimit < 0 ? 'Unlimited promoted jobs' : `Up to ${plan.featuredJobLimit} promoted (included)`}</span>${['gold','platinum','diamond','ultra'].includes(plan.code)?'<span class="chip">Enhanced business profile</span>':''}</div>
             ${plan.code===a.planCode ? `<button class="btn btn-soft btn-block" disabled>Current access</button>` : plan.isPublic && billing.enabled && plan.priceMode==='fixed' && Number(plan.monthlyPriceCents)>0 ? `<button class="btn btn-dark btn-block" onclick="startEmployerCheckout('${plan.code}')">Subscribe to ${safeText(plan.name)}</button>` : plan.isPublic && plan.priceMode==='free' ? `<button class="btn btn-dark btn-block" ${pending?'disabled':''} onclick="requestPlan('${plan.code}')">Request ${safeText(plan.name)}</button>` : `<button class="btn btn-soft btn-block" disabled>${billing.enabled?'Not currently available':'Coming soon'}</button>`}
           </div>`).join('')}
       </div>
@@ -5911,7 +5948,8 @@ function renderEmployerJobsAvailability(){
         <span class="employer-jobs-used">${q.promotedUsed} active${q.promotedLimit<0?'':` / ${q.promotedLimit} allowed`}</span>
       </div>
     </div>
-    <p class="employer-jobs-allowance-note">Promoted jobs count toward your total active job allowance. You can also promote an existing job.</p>
+    <p class="employer-jobs-allowance-note">Promoted jobs count toward total active slots. Urgent Boost (€29.99 / 7 days) gives an active job top placement.</p>
+    ${localStorage.getItem('deas_urgent_boost_session') ? `<button class="btn btn-outline" onclick="restoreUrgentBoost()">Restore urgent boost purchase</button>` : ''}
   </section>`;
 }
 
@@ -5947,6 +5985,7 @@ function renderEmployerJobListings(){
               <div class="small">${isWorkExperience(j) ? "Work experience · " : ""}${safeText(j.location)} · ${safeText(j.pay || "Pay not specified")}</div>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+              ${j.is_urgent_boosted ? `<span class="commercial-badge urgent">Urgent · ${safeText(j.urgent_boost_ends_at||'7 days')}</span>` : ''}
               ${j.is_featured ? `<span class="commercial-badge featured">Promoted</span>` : ''}
               <span class="job-status ${j.status || "active"}">${cap(j.status || "active")}</span>
             </div>
@@ -5956,6 +5995,7 @@ function renderEmployerJobListings(){
             <span class="chip">${safeText(j.hours || "Flexible")}</span>
             <span class="chip">${state.applicants.filter(a=>a.jobId===j.id).length} applicants</span>
           </div>
+          ${j.status==='active' && !j.is_urgent_boosted ? `<button class="btn btn-dark btn-block" style="margin-bottom:8px" onclick="buyUrgentBoost('${j.id}')">Urgent Boost · €29.99 / 7 days</button>` : ''}
           ${j.status==='active' ? `<button class="btn btn-outline btn-block" style="color:var(--ink);border-color:var(--line-light);margin-bottom:8px" onclick="toggleFeaturedJob('${j.id}',${Boolean(j.is_featured)})">${j.is_featured ? 'Remove promotion' : 'Promote job'}</button>` : ''}
           <button class="btn btn-outline btn-block" style="color:var(--ink);border-color:var(--line-light);margin-bottom:8px" onclick="openEditJob('${j.id}')">Edit job</button>
           <button class="btn btn-dark btn-block" onclick="viewJobApplicants('${j.id}')">See applicants</button>
@@ -6626,6 +6666,7 @@ async function sendInterviewInvite(id){
 
 function renderBusinessProfile(){
   const p = state.profile || {};
+  const enhancedEnabled=['gold','platinum','diamond','ultra'].includes(state.commercial?.account?.planCode);
   const status = p.verification_status || "unverified";
   return `
     <div class="section-pad">
@@ -6667,6 +6708,7 @@ function renderBusinessProfile(){
         <label>About the business</label>
         <textarea id="bdescription" placeholder="A short intro candidates will see">${p.description || ""}</textarea>
 
+        ${enhancedEnabled ? `<div class="enhanced-employer-editor"><h3>Enhanced business profile</h3><div class="small">Included with your ${safeText(state.commercial.account.planName)} plan.</div><label>Employer introduction</label><input id="benht" maxlength="110" value="${safeText(p.enhanced_tagline||'')}" placeholder="Why work with us?"><label>Workplace benefits</label><textarea id="benhb" maxlength="300" placeholder="Training, flexible hours, team benefits...">${safeText(p.enhanced_benefits||'')}</textarea></div>` : `<div class="notice">Enhanced business profiles are included with Gold, Platinum, Diamond and Ultra.</div>`}
         <div class="verification-card ${businessVerificationClass(status)}">
           <strong>${businessVerificationLabel(status)}</strong>
           <div style="margin-top:5px;font-size:12px;line-height:1.4">
@@ -6709,7 +6751,9 @@ async function saveBusinessProfile(){
       phone: document.getElementById("bphone").value || "",
       website: document.getElementById("bwebsite").value || "",
       location: document.getElementById("blocation").value || "",
-      description: document.getElementById("bdescription").value || ""
+      description: document.getElementById("bdescription").value || "",
+      enhancedTagline: document.getElementById("benht")?.value || "",
+      enhancedBenefits: document.getElementById("benhb")?.value || ""
     };
 
     await api("/api/profile", {method:"PUT", body});

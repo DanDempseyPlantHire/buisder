@@ -1,5 +1,6 @@
 import { err, json, requireUser, requireAdmin, newId } from '../../_lib/db.js';
 import { applyPlan, ensureCommercialAccount } from '../../_lib/commercial.js';
+import {activateUrgentBoost} from '../../_lib/urgent-boost.js';
 
 // Stripe REST directly from Cloudflare Workers. No SDK and no card details on our servers.
 const STRIPE_API = 'https://api.stripe.com/v1';
@@ -271,6 +272,13 @@ async function webhook(context){
   try{
     if(event.type==='checkout.session.completed'){
       const obj=event.data.object;
+      if(obj.mode==='payment' && obj.metadata?.deas_product==='urgent_boost'){
+        const applied=await activateUrgentBoost(env,obj);
+        if(!applied)console.warn('Urgent Boost payment requires manual review',obj.id);
+        await env.DB.prepare('UPDATE billing_webhook_events SET processed=1 WHERE stripe_event_id=?').bind(event.id).run();
+        return respond({received:true,boostApplied:applied});
+      }
+      if(obj.mode!=='subscription')return respond({received:true});
       const employerId=obj.client_reference_id||obj.metadata?.employer_id;
       const customerId=typeof obj.customer==='string'?obj.customer:obj.customer?.id;
       const owner=await env.DB.prepare("SELECT id FROM users WHERE id=? AND role='employer'").bind(employerId).first();
