@@ -336,9 +336,9 @@ export async function onRequestGet(context) {
               ep.verification_status AS employer_verification_status,
               ep.website AS employer_website,
               ep.description AS employer_description,
-              CASE WHEN eca.plan_code IN ('gold','platinum','diamond','ultra') AND (eca.access_ends_at IS NULL OR datetime(eca.access_ends_at)>datetime('now')) AND (ca.access_ends_at IS NULL OR datetime(ca.access_ends_at)>datetime('now'))
+              CASE WHEN eca.plan_code IN ('gold','platinum','diamond','ultra') AND (eca.access_ends_at IS NULL OR datetime(eca.access_ends_at)>datetime('now'))
                 THEN ep.enhanced_tagline ELSE '' END AS employer_tagline,
-              CASE WHEN eca.plan_code IN ('gold','platinum','diamond','ultra') AND (eca.access_ends_at IS NULL OR datetime(eca.access_ends_at)>datetime('now')) AND (ca.access_ends_at IS NULL OR datetime(ca.access_ends_at)>datetime('now'))
+              CASE WHEN eca.plan_code IN ('gold','platinum','diamond','ultra') AND (eca.access_ends_at IS NULL OR datetime(eca.access_ends_at)>datetime('now'))
                 THEN ep.enhanced_benefits ELSE '' END AS employer_benefits,
               CASE WHEN ub.job_id IS NOT NULL AND datetime(ub.ends_at)>datetime('now')
                 THEN 1 ELSE 0 END AS is_urgent_boosted,
