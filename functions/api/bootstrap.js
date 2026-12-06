@@ -438,7 +438,7 @@ export async function onRequestGet(context) {
          WHERE (b.blocker_user_id=? AND b.blocked_user_id=u.id)
             OR (b.blocker_user_id=u.id AND b.blocked_user_id=?)
        )
-     ORDER BY a.created_at DESC`
+     `
   ).bind(user.id, user.id, user.id).all();
 
 

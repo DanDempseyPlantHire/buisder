@@ -1904,7 +1904,6 @@ let state = {
   applicants:[],
   notifications:[],
   account:{privacy:{shareEmail:1,shareCv:1,sharePhoto:1,shareLocation:1},emailPreferences:{recruitmentEmails:1,applicationUpdates:1,interviews:1,interviewReminders:1,offers:1,outcomes:1},consent:null,blocks:[],reports:[]},
-  applicantFilters:{jobId:"all", status:"active"},
   admin:{overview:{}, verifications:[], users:[], jobs:[], reports:[], auditLog:[]},
   analyticsDays:30,
   adminAnalytics:null,
@@ -6153,8 +6152,7 @@ async function saveJobEdit(jobId){
 }
 
 function viewJobApplicants(jobId){
-  state.applicantFilters.jobId = jobId;
-  state.applicantFilters.status = "all";
+  // Every applicant is shown. No filtering by job, stage, or candidate attributes.
   state.tab = "applicants";
   render();
 }
@@ -6291,20 +6289,6 @@ async function postJob(){
   } catch(e){ toast(e.message); }
 }
 
-function applicantMatchesStatus(a, filter){
-  if(filter==="all") return true;
-  if(filter==="active") return !["hired","unsuccessful","withdrawn"].includes(a.status);
-  if(filter==="interviews") return ["interview_invited","interview_accepted","interview_declined","interview_completed"].includes(a.status);
-  if(filter==="offers") return ["offer_made","offer_accepted","offer_declined"].includes(a.status);
-  if(filter==="closed") return ["hired","unsuccessful","withdrawn"].includes(a.status);
-  return a.status===filter;
-}
-
-function setApplicantFilter(name, value){
-  state.applicantFilters[name] = value;
-  render();
-}
-
 // Shows the next valid employer-controlled hiring step without cluttering the card
 // with the entire timeline. "Send offer" remains an optional shortcut at any open stage.
 function renderEmployerNextStage(a){
@@ -6337,36 +6321,18 @@ function renderEmployerNextStage(a){
 }
 
 function renderApplicants(){
-  const f = state.applicantFilters || {jobId:"all", status:"active"};
-  const filteredApplicants = state.applicants.filter(a =>
-    (f.jobId==="all" || String(a.jobId)===String(f.jobId)) &&
-    applicantMatchesStatus(a, f.status)
-  );
+  // The backend returns every permitted application without ranking or sorting.
+  const allApplicants = state.applicants;
   const closed = new Set(["hired","unsuccessful","withdrawn"]);
   return `
     <div class="section-pad employer-applications">
-      <div class="title-row"><h2>Applicants</h2><span>${filteredApplicants.length} shown</span></div>
-      <div class="applicant-filters">
-        <select aria-label="Filter by job" onchange="setApplicantFilter('jobId', this.value)">
-          <option value="all" ${f.jobId==="all" ? "selected" : ""}>All jobs</option>
-          ${state.postedJobs.map(j=>`<option value="${safeText(j.id)}" ${String(f.jobId)===String(j.id) ? "selected" : ""}>${safeText(j.title)}</option>`).join("")}
-        </select>
-        <select aria-label="Filter by application stage" onchange="setApplicantFilter('status', this.value)">
-          <option value="all" ${f.status==="all" ? "selected" : ""}>All stages</option>
-          <option value="active" ${f.status==="active" ? "selected" : ""}>Active</option>
-          <option value="shortlisted" ${f.status==="shortlisted" ? "selected" : ""}>Shortlisted</option>
-          <option value="interviews" ${f.status==="interviews" ? "selected" : ""}>Interviews</option>
-          <option value="offers" ${f.status==="offers" ? "selected" : ""}>Offers</option>
-          <option value="hired" ${f.status==="hired" ? "selected" : ""}>Hired</option>
-          <option value="closed" ${f.status==="closed" ? "selected" : ""}>Closed</option>
-        </select>
-      </div>
-      ${!filteredApplicants.length ? `
+      <div class="title-row"><h2>Applicants</h2><span>${allApplicants.length} applications</span></div>
+      ${!allApplicants.length ? `
         <div class="card dark empty">
           <h3 style="margin:0 0 8px">No applicants yet</h3>
           <p>Applications will appear here when jobseekers apply.</p>
         </div>
-      ` : filteredApplicants.map(a=>`
+      ` : allApplicants.map(a=>`
         <article class="card list-card applicant-compact-card">
           <div class="app-item applicant-compact-head">
             ${a.applicantPhoto ? `<div class="applicant-photo"><img src="${safeText(a.applicantPhoto)}" alt="Applicant photo"></div>` : `<div class="applicant-photo">${safeText((a.applicantName || a.applicantEmail || "U").slice(0,1).toUpperCase())}</div>`}
@@ -6460,10 +6426,9 @@ async function markUnsuccessful(id){
       body:{action:"mark_unsuccessful", note}
     });
     closeModal();
-    if(state.applicantFilters) state.applicantFilters.status = "active";
     await loadBootstrap();
     render();
-    toast("Unsuccessful interview removed from active view; outcome saved in Closed.");
+    toast("Application status updated to unsuccessful.");
   }catch(e){ toast(e.message); }
 }
 
