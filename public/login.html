@@ -1853,6 +1853,12 @@
     .employer-jobs-list-section .employer-job-manage[open]>summary span{transform:rotate(180deg)}
     .employer-jobs-list-section .employer-job-manage-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;grid-column:1/-1;margin-top:10px}
     .employer-jobs-list-section .employer-job-manage-actions .btn{width:100%;margin:0;min-height:40px;padding:8px 6px;font-size:12px;white-space:normal;color:var(--text,#f1f5f9)}
+    /* v25.46: expanded management actions use the full listing width, not a half-column. */
+    .employer-jobs-list-section .employer-job-manage[open]{grid-column:1/-1;width:100%}
+    .employer-jobs-list-section .employer-job-manage[open]>summary{width:100%;justify-content:space-between}
+    .employer-jobs-list-section .employer-job-manage-actions{width:100%;align-items:stretch}
+    .employer-jobs-list-section .employer-job-manage-actions>.btn{display:flex;align-items:center;justify-content:center;min-width:0;height:100%;text-align:center;overflow-wrap:anywhere}
+    .employer-jobs-list-section .employer-job-manage-actions>.btn:last-child:nth-child(odd){grid-column:1/-1}
     .employer-jobs-list-section .employer-job-manage-actions .employer-job-urgent-action{grid-column:1/-1}
     @media(max-width:350px){.employer-jobs-list-section .employer-job-actions-main{gap:6px}.employer-jobs-list-section .employer-job-manage-actions{grid-template-columns:1fr}}
 </style>
@@ -3232,7 +3238,7 @@ function openJobFilters(){
 
     <label>Availability</label>
     <select id="filterAvailability">
-      <option ${f.availability==="Match profile"?"selected":""}>Match profile</option>
+      <option value="Match profile" ${f.availability==="Match profile"?"selected":""}>Use my availability</option>
       <option ${f.availability==="Any"?"selected":""}>Any</option>
     </select>
 
@@ -3335,7 +3341,7 @@ function renderSwipeCard(job, remaining){
             ${job.is_featured ? `<span class="commercial-badge featured">Promoted</span>` : ""}
             <span class="swipe-industry" data-no-translate>${safeText(industry)}</span>
           </div>
-          <div class="match-score">${job._matchScore || scoreJob(job)}% fit</div>
+          <div class="match-score">Preference score: ${job._matchScore || scoreJob(job)}%</div>
         </div>
         <div class="swipe-employer">
           ${job.employer_logo ? `<img class="swipe-employer-logo" src="${safeText(job.employer_logo)}" alt="${safeText(job.company || 'Employer')} logo" loading="lazy">` : ''}
@@ -3386,7 +3392,7 @@ function showJob(id){
     </div>
     <p>${safeText(j.description || "No further description was added for this role.")}</p>
     ${j.employer_tagline || j.employer_benefits ? `<div class="enhanced-employer"><strong>About ${safeText(j.company||'the employer')}</strong>${j.employer_tagline?`<p>${safeText(j.employer_tagline)}</p>`:''}${j.employer_benefits?`<p><b>Workplace benefits:</b> ${safeText(j.employer_benefits)}</p>`:''}</div>`:''}
-    ${(j.match?.reasons||[]).length ? `<p class="small"><strong>Why it fits:</strong> ${(j.match.reasons||[]).map(r=>safeText(r)).join(" · ")}</p>` : ""}
+    ${(j.match?.reasons||[]).length ? `<p class="small"><strong>Why you’re seeing this:</strong> ${(j.match.reasons||[]).map(r=>safeText(r)).join(" · ")}</p>` : ""}
     <p class="small"><strong>Start:</strong> ${safeText(j.start_date || "To be agreed")}</p>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px">
       <button class="btn btn-bad" onclick="skipCurrent();closeModal()">Skip</button>
