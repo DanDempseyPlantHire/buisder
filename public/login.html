@@ -1842,6 +1842,19 @@
     html[data-deas-theme="light"] #modal .application-current-status{background:#F2F7FA!important;border-color:#C7D7E4!important}
     #modal .sheet :is(.message-bubble,.message-bubble.mine) .btn-outline{color:inherit!important;border-color:currentColor!important}
 
+
+    /* v25.44 Employer Jobs: one primary action and a collapsed management menu. */
+    .employer-jobs-list-section .employer-job-actions-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:8px;margin-top:12px}
+    .employer-jobs-list-section .employer-job-actions-main>.btn{margin:0;min-height:42px;width:100%}
+    .employer-jobs-list-section .employer-job-manage{min-width:0;position:relative}
+    .employer-jobs-list-section .employer-job-manage>summary{list-style:none;display:flex;align-items:center;justify-content:center;gap:10px;min-height:42px;border:1px solid var(--line-light,#64748b);border-radius:8px;padding:8px 10px;cursor:pointer;font-size:14px;font-weight:700;color:var(--text,#f1f5f9);background:var(--panel,#222a33)}
+    .employer-jobs-list-section .employer-job-manage>summary::-webkit-details-marker{display:none}
+    .employer-jobs-list-section .employer-job-manage[open]>summary{border-color:var(--accent,#51799d)}
+    .employer-jobs-list-section .employer-job-manage[open]>summary span{transform:rotate(180deg)}
+    .employer-jobs-list-section .employer-job-manage-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;grid-column:1/-1;margin-top:10px}
+    .employer-jobs-list-section .employer-job-manage-actions .btn{width:100%;margin:0;min-height:40px;padding:8px 6px;font-size:12px;white-space:normal;color:var(--text,#f1f5f9)}
+    .employer-jobs-list-section .employer-job-manage-actions .employer-job-urgent-action{grid-column:1/-1}
+    @media(max-width:350px){.employer-jobs-list-section .employer-job-actions-main{gap:6px}.employer-jobs-list-section .employer-job-manage-actions{grid-template-columns:1fr}}
 </style>
   <script>try{document.documentElement.setAttribute('data-deas-theme',localStorage.getItem('deas-theme')==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-deas-theme','dark')}</script>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
@@ -5995,20 +6008,25 @@ function renderEmployerJobListings(){
             <span class="chip">${safeText(j.hours || "Flexible")}</span>
             <span class="chip">${state.applicants.filter(a=>a.jobId===j.id).length} applicants</span>
           </div>
-          ${j.status==='active' && !j.is_urgent_boosted ? `<button class="btn btn-dark btn-block" style="margin-bottom:8px" onclick="buyUrgentBoost('${j.id}')">Urgent Boost · €29.99 / 7 days</button>` : ''}
-          ${j.status==='active' ? `<button class="btn btn-outline btn-block" style="color:var(--ink);border-color:var(--line-light);margin-bottom:8px" onclick="toggleFeaturedJob('${j.id}',${Boolean(j.is_featured)})">${j.is_featured ? 'Remove promotion' : 'Promote job'}</button>` : ''}
-          <button class="btn btn-outline btn-block" style="color:var(--ink);border-color:var(--line-light);margin-bottom:8px" onclick="openEditJob('${j.id}')">Edit job</button>
-          <button class="btn btn-dark btn-block" onclick="viewJobApplicants('${j.id}')">See applicants</button>
-          <div class="job-controls">
-            ${j.status==="active" ? `
-              <button class="btn btn-outline" style="color:var(--ink);border-color:var(--line-light)" onclick="updateJobStatus('${j.id}','pause')">Pause</button>
-              <button class="btn btn-bad" onclick="updateJobStatus('${j.id}','close')">Close</button>
-            ` : j.status==="paused" ? `
-              <button class="btn btn-good" onclick="updateJobStatus('${j.id}','reopen')">Reopen</button>
-              <button class="btn btn-bad" onclick="updateJobStatus('${j.id}','close')">Close</button>
-            ` : `
-              <button class="btn btn-good" style="grid-column:1/-1" onclick="updateJobStatus('${j.id}','reopen')">Reopen job</button>
-            `}
+          <div class="employer-job-actions-main">
+            <button type="button" class="btn btn-dark" onclick="viewJobApplicants('${j.id}')">See applicants</button>
+            <details class="employer-job-manage">
+              <summary aria-label="Manage ${safeText(j.title)}">Manage job <span aria-hidden="true">▾</span></summary>
+              <div class="employer-job-manage-actions">
+                <button type="button" class="btn btn-outline" onclick="openEditJob('${j.id}')">Edit job</button>
+                ${j.status==='active' ? `<button type="button" class="btn btn-outline" onclick="toggleFeaturedJob('${j.id}',${Boolean(j.is_featured)})">${j.is_featured ? 'Remove promotion' : 'Promote job'}</button>` : ''}
+                ${j.status==='active' && !j.is_urgent_boosted ? `<button type="button" class="btn btn-outline employer-job-urgent-action" onclick="buyUrgentBoost('${j.id}')">Urgent Boost · €29.99 / 7 days</button>` : ''}
+                ${j.status==='active' ? `
+                  <button type="button" class="btn btn-outline" onclick="updateJobStatus('${j.id}','pause')">Pause</button>
+                  <button type="button" class="btn btn-bad" onclick="updateJobStatus('${j.id}','close')">Close</button>
+                ` : j.status==='paused' ? `
+                  <button type="button" class="btn btn-good" onclick="updateJobStatus('${j.id}','reopen')">Reopen</button>
+                  <button type="button" class="btn btn-bad" onclick="updateJobStatus('${j.id}','close')">Close</button>
+                ` : `
+                  <button type="button" class="btn btn-good" onclick="updateJobStatus('${j.id}','reopen')">Reopen job</button>
+                `}
+              </div>
+            </details>
           </div>
         </div>
       `).join('')}
