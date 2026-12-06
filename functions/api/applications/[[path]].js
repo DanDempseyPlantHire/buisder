@@ -36,12 +36,9 @@ const _handler0 = (() => {
     if (!app) return err("Application not found", 404);
     if (app.employer_id !== user.id) return err("Not your job posting", 403);
 
-    if (app.status === "applied") {
-      return err("Shortlist the candidate before inviting them to interview");
-    }
-
     const interviewStages = new Set([
-      "shortlisted",
+      "applied",
+      "shortlisted", // Legacy status before migration
       "interview_invited",
       "interview_accepted",
       "interview_declined"
@@ -455,8 +452,6 @@ const _handler4 = (() => {
   const { json, err, newId, requireUser, createNotification } = _import0;
   const { sendRecruitmentEmail } = _import1;
   const ALLOWED = new Set([
-    "shortlist",
-    "remove_shortlist",
     "interview_completed",
     "mark_hired",
     "mark_unsuccessful"
@@ -498,77 +493,6 @@ const _handler4 = (() => {
     const finalStatuses = new Set(["hired", "unsuccessful", "withdrawn"]);
     if (finalStatuses.has(app.status)) {
       return err("This application is already closed");
-    }
-
-    if (action === "shortlist") {
-      if (!["applied", "shortlisted"].includes(app.status)) {
-        return err("This application has already moved beyond shortlisting");
-      }
-
-      await env.DB.prepare(
-        `UPDATE applications
-         SET status='shortlisted',
-             shortlisted_at=COALESCE(shortlisted_at, datetime('now')),
-             updated_at=datetime('now')
-         WHERE id=?`
-      ).bind(params.id).run();
-
-      if (app.status !== "shortlisted") {
-        await addHistory(env, params.id, "shortlisted", user.id, "Candidate shortlisted by employer");
-        await createNotification(env, {
-          userId: app.jobseeker_id,
-          type: "shortlisted",
-          title: "You were shortlisted",
-          body: `${app.company || "An employer"} shortlisted you for ${app.job_title}.`,
-          applicationId: params.id,
-          jobId: app.job_id,
-          eventKey: `application:${params.id}:shortlisted`
-        });
-        await sendRecruitmentEmail(env, request, {
-          userId:app.jobseeker_id, category:"application", eventType:"shortlisted",
-          eventKey:`email:application:${params.id}:shortlisted`,
-          subject:`You were shortlisted: ${app.job_title}`,
-          heading:"You were shortlisted",
-          body:`${app.company || "An employer"} shortlisted you for ${app.job_title}.`,
-          applicationId:params.id, jobId:app.job_id
-        });
-      }
-
-      return json({ ok: true, status: "shortlisted" });
-    }
-
-    if (action === "remove_shortlist") {
-      if (app.status !== "shortlisted") {
-        return err("Only a shortlisted application can be moved back to Applied");
-      }
-
-      await env.DB.prepare(
-        `UPDATE applications
-         SET status='applied',
-             shortlisted_at=NULL,
-             updated_at=datetime('now')
-         WHERE id=?`
-      ).bind(params.id).run();
-
-      await addHistory(env, params.id, "applied", user.id, "Candidate removed from shortlist");
-      await createNotification(env, {
-        userId: app.jobseeker_id,
-        type: "application_update",
-        title: "Application updated",
-        body: `Your application for ${app.job_title} has moved back to Applied.`,
-        applicationId: params.id,
-        jobId: app.job_id,
-        eventKey: `application:${params.id}:back_to_applied`
-      });
-      await sendRecruitmentEmail(env, request, {
-        userId:app.jobseeker_id, category:"application", eventType:"application_update",
-        eventKey:`email:application:${params.id}:back_to_applied`,
-        subject:`Application update: ${app.job_title}`,
-        heading:"Your application was updated",
-        body:`Your application for ${app.job_title} has moved back to Applied.`,
-        applicationId:params.id, jobId:app.job_id
-      });
-      return json({ ok: true, status: "applied" });
     }
 
     if (action === "interview_completed") {

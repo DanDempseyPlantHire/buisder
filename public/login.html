@@ -333,7 +333,7 @@
     .workflow-step{font-size:10px;font-weight:800;padding:5px 7px;border-radius:0;background:#f2f4f7;color:#667085;border:1px solid #e4e7ec}
     .workflow-step.done{background:#ecfdf3;color:#067647;border-color:#abefc6}
     .workflow-step.current{background:#fff4ed;color:#b93815;border-color:#ffd6ae}
-    .shortlist-badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:900;padding:5px 8px;border-radius:0;background:#eef4ff;color:#3538cd;border:1px solid #c7d7fe}
+
 
 
     .offer-box{border:1px solid #c7d7fe;background:#eef4ff;color:#3538cd;border-radius:0;padding:12px;margin:12px 0}
@@ -727,7 +727,7 @@
     .message-bubble.mine{background:linear-gradient(135deg,#135FD0,#6F4FE8);color:#fff}
     .timeline-item{border-left-color:#C8D8EE}
     .workflow-step.current{background:#E7FAFF;color:#16608E;border-color:#BDEBF5}
-    .shortlist-badge,.offer-box{background:#EEF3FF;color:#3A4FC6;border-color:#C8D4FF}
+    .offer-box{background:#EEF3FF;color:#3A4FC6;border-color:#C8D4FF}
     .featured-job{border-color:#2D7BFF}
     .commercial-badge.featured{background:#E7FAFF;color:#17638F}
     .commercial-badge.pilot,.pilot-badge{background:#EEF3FF;color:#4654C7;border-color:#C9D4FF}
@@ -2013,7 +2013,7 @@ function formatTimelineDate(value){
 function statusHistoryLabel(status){
   const map = {
     applied:"Applied",
-    shortlisted:"Shortlisted",
+    shortlisted:"Application reviewed",
     interview_invited:"Interview invited",
     interview_accepted:"Interview accepted",
     interview_declined:"Interview declined",
@@ -2062,7 +2062,7 @@ function renderApplicationTimeline(a, viewer){
 
 function applicationStatusLabel(a){
   const status = a && a.status;
-  if(status==="shortlisted") return "Shortlisted";
+  if(status==="shortlisted") return "Applied"; // Legacy rows before v25.47 migration
   if(status==="interview_invited" || status==="invited") return "Interview invited";
   if(status==="interview_accepted") return "Interview confirmed";
   if(status==="interview_declined") return "Interview declined";
@@ -2081,7 +2081,7 @@ function interviewStatusLabel(a){
 }
 
 function applicationStatusClass(a){
-  if(["shortlisted","interview_accepted","interview_completed","offer_accepted","hired"].includes(a.status)) return "good";
+  if(["interview_accepted","interview_completed","offer_accepted","hired"].includes(a.status)) return "good";
   if(["interview_declined","offer_declined","withdrawn"].includes(a.status)) return "soft";
   if(a.status==="unsuccessful") return "bad";
   return "soft";
@@ -3522,7 +3522,7 @@ function renderApplied(){
                   <button class="btn btn-good" onclick="respondToInterview('${a.id}','accepted')">Accept interview</button>
                 </div>
               ` : ""}
-            ` : `<div class="chips"><span class="chip good">${a.status==="shortlisted" ? "Employer shortlisted you" : "Application sent"}</span></div>`}
+            ` : `<div class="chips"><span class="chip good">Application sent</span></div>`}
 
 
             ${a.offerStatus ? `
@@ -3932,7 +3932,7 @@ function openEmailPreferences(){
     <div id="emailPreferenceChildren">
       <div class="privacy-toggle">
         <input id="emailApplications" type="checkbox" ${privacyBool(p.applicationUpdates)?"checked":""}>
-        <label for="emailApplications" style="margin:0"><strong>Applications</strong><br><span class="small">New applications, shortlisting, application updates and withdrawals.</span></label>
+        <label for="emailApplications" style="margin:0"><strong>Applications</strong><br><span class="small">New applications, interview updates, offers and withdrawals.</span></label>
       </div>
       <div class="privacy-toggle">
         <input id="emailInterviews" type="checkbox" ${privacyBool(p.interviews)?"checked":""}>
@@ -4662,7 +4662,6 @@ function adminAnalyticsCsv(){
     ["Jobs posted",a.kpis?.jobsPosted||0],
     ["Active jobs",a.kpis?.activeJobs||0],
     ["Applications",a.funnel?.applications||0],
-    ["Shortlisted",a.funnel?.shortlisted||0],
     ["Interview invited",a.funnel?.interviewInvited||0],
     ["Offers",a.funnel?.offers||0],
     ["Hired",a.funnel?.hired||0],
@@ -4733,7 +4732,7 @@ function renderAdminAnalytics(){
 
       <section class="analytics-panel">
         <div class="analytics-panel-head"><div><h2>Recruitment funnel</h2><div class="panel-sub">${analyticsPeriodLabel(a.period.days)}. </div></div></div>
-        ${renderFunnelStack([{label:"Applications",value:f.applications},{label:"Shortlisted",value:f.shortlisted},{label:"Interview invited",value:f.interviewInvited},{label:"Interview completed",value:f.interviewCompleted},{label:"Offers",value:f.offers},{label:"Offers accepted",value:f.offersAccepted},{label:"Hired",value:f.hired}])}
+        ${renderFunnelStack([{label:"Applications",value:f.applications},{label:"Interview invited",value:f.interviewInvited},{label:"Interview completed",value:f.interviewCompleted},{label:"Offers",value:f.offers},{label:"Offers accepted",value:f.offersAccepted},{label:"Hired",value:f.hired}])}
       </section>
 
       <section class="analytics-panel">
@@ -4786,8 +4785,8 @@ function renderEmployerAnalytics(){
         <div class="analytics-kpi"><strong>${analyticsPct(a.rates.hireRate)}</strong><span>Application to hire</span></div>
         <div class="analytics-kpi"><strong>${metricValue(a.kpis.avgDaysToHire," days")}</strong><span>Average time to hire</span></div>
       </div>
-      <section class="analytics-panel"><div class="analytics-panel-head"><div><h2>Your funnel</h2><div class="panel-sub">${analyticsPeriodLabel(a.period.days)}</div></div></div>${renderFunnelStack([{label:"Applications",value:f.applications},{label:"Shortlisted",value:f.shortlisted},{label:"Interviews",value:f.interviews},{label:"Offers",value:f.offers},{label:"Offers accepted",value:f.offersAccepted},{label:"Hired",value:f.hired}])}</section>
-      <section class="analytics-panel"><div class="analytics-panel-head"><div><h2>Conversion rates</h2></div></div>${renderConversionGrid([{label:"Shortlist rate",value:analyticsPct(a.rates.shortlistRate)},{label:"Interview rate",value:analyticsPct(a.rates.interviewRate)},{label:"Offer rate",value:analyticsPct(a.rates.offerRate)},{label:"Offer acceptance",value:analyticsPct(a.rates.offerAcceptance)}])}</section>
+      <section class="analytics-panel"><div class="analytics-panel-head"><div><h2>Your funnel</h2><div class="panel-sub">${analyticsPeriodLabel(a.period.days)}</div></div></div>${renderFunnelStack([{label:"Applications",value:f.applications},{label:"Interviews",value:f.interviews},{label:"Offers",value:f.offers},{label:"Offers accepted",value:f.offersAccepted},{label:"Hired",value:f.hired}])}</section>
+      <section class="analytics-panel"><div class="analytics-panel-head"><div><h2>Conversion rates</h2></div></div>${renderConversionGrid([{label:"Interview rate",value:analyticsPct(a.rates.interviewRate)},{label:"Offer rate",value:analyticsPct(a.rates.offerRate)},{label:"Offer acceptance",value:analyticsPct(a.rates.offerAcceptance)}])}</section>
       <section class="analytics-panel"><div class="analytics-panel-head"><div><h2>Job performance</h2><div class="panel-sub">${a.kpis.activeJobs} active job(s)</div></div></div><div class="rank-list">${(a.jobs||[]).map(j=>`<div class="rank-item"><div class="rank-title">${safeText(j.title)}<small>${safeText(j.location||"")} · ${cap(j.status||"")}</small></div><div class="rank-stats"><div class="rank-stat"><strong>${j.applications}</strong><span>Apps</span></div><div class="rank-stat"><strong>${j.interviews}</strong><span>Interviews</span></div><div class="rank-stat"><strong>${j.offers}</strong><span>Offers</span></div><div class="rank-stat"><strong>${j.hires}</strong><span>Hires</span></div></div></div>`).join("")||`<div class="panel-sub">No jobs yet.</div>`}</div></section>
 
     </div>
@@ -6089,7 +6088,6 @@ function renderEmployer(){
         <div class="stats">
           <div class="stat"><strong>${state.postedJobs.filter(j=>j.status==="active").length}</strong><span>Active listings</span></div>
           <div class="stat"><strong>${state.applicants.length}</strong><span>Applicants</span></div>
-          <div class="stat"><strong>${state.applicants.filter(a=>a.status==="shortlisted").length}</strong><span>Shortlisted</span></div>
           <div class="stat"><strong>${state.applicants.filter(a=>a.interviewAt && !["unsuccessful","withdrawn"].includes(a.status)).length}</strong><span>Interviews</span></div>
         </div>
         <div class="employer-jobs-dashboard-link"><span>See all your jobs, edit listings and check available slots.</span><button class="btn btn-soft" onclick="setTab('post')">Open Jobs</button></div>
@@ -6301,8 +6299,8 @@ function renderEmployerNextStage(a){
   const id = safeText(String(a.id));
   const status = a.status;
   const steps = {
-    applied: `<button type="button" class="btn btn-dark" onclick="setShortlist('${id}', true)">Shortlist candidate</button>`,
-    shortlisted: `<button type="button" class="btn btn-dark" onclick="openInterviewInvite('${id}')">Invite to interview</button>`,
+    applied: `<button type="button" class="btn btn-dark" onclick="openInterviewInvite('${id}')">Invite to interview</button>`,
+    shortlisted: `<button type="button" class="btn btn-dark" onclick="openInterviewInvite('${id}')">Invite to interview</button>`, // Legacy status until migration
     interview_invited: `<span class="applicant-stage-wait">Waiting for interview reply</span>`,
     interview_accepted: `<button type="button" class="btn btn-dark" onclick="markInterviewCompleted('${id}')">Mark interview complete</button>`,
     interview_declined: `<button type="button" class="btn btn-dark" onclick="openInterviewInvite('${id}')">Invite again</button>`,
@@ -6370,9 +6368,7 @@ function renderApplicants(){
               <div class="applicant-secondary-actions">
                 <button type="button" class="btn btn-outline" onclick="viewApplicant('${a.id}')">View applicant</button>
                 <button type="button" class="btn btn-dark" onclick="openMessages('${a.id}')">Messages</button>
-                ${["applied","shortlisted"].includes(a.status) ? `
-                  <button type="button" class="btn btn-outline" onclick="setShortlist('${a.id}', ${a.status==="shortlisted" ? "false" : "true"})">${a.status==="shortlisted" ? "Remove shortlist" : "Shortlist"}</button>` : ""}
-                ${["shortlisted","interview_invited","interview_accepted","interview_declined"].includes(a.status) ? `
+                ${["applied","shortlisted","interview_invited","interview_accepted","interview_declined"].includes(a.status) ? `
                   <button type="button" class="btn btn-outline" onclick="openInterviewInvite('${a.id}')">${a.interviewAt ? "Reschedule interview" : "Invite to interview"}</button>` : ""}
                 ${a.status==="interview_accepted" ? `
                   <button type="button" class="btn btn-outline" onclick="markInterviewCompleted('${a.id}')">Mark interview complete</button>` : ""}
@@ -6508,18 +6504,6 @@ async function markHired(id){
   }catch(e){ toast(e.message); }
 }
 
-async function setShortlist(id, shouldShortlist){
-  try{
-    await api(`/api/applications/${id}/status`, {
-      method:"POST",
-      body:{action: shouldShortlist ? "shortlist" : "remove_shortlist"}
-    });
-    await loadBootstrap();
-    render();
-    toast(shouldShortlist ? "Candidate shortlisted" : "Candidate moved back to Applied");
-  }catch(e){ toast(e.message); }
-}
-
 async function markInterviewCompleted(id){
   if(!confirm("Mark this interview as completed?")) return;
   try{
@@ -6587,14 +6571,7 @@ function viewApplicant(id){
         ${a.interviewMessage ? `<div style="margin-top:4px"><strong>Message:</strong> ${a.interviewMessage}</div>` : ""}
       </div>
     ` : ""}
-
-    ${["applied","shortlisted"].includes(a.status) ? `
-      <button class="btn ${a.status==="shortlisted" ? "btn-outline" : "btn-good"} btn-block" style="margin-bottom:8px"
-        onclick="closeModal(); setShortlist('${a.id}', ${a.status==="shortlisted" ? "false" : "true"})">
-        ${a.status==="shortlisted" ? "Remove from shortlist" : "Shortlist candidate"}
-      </button>
-    ` : ""}
-    ${["shortlisted","interview_invited","interview_accepted","interview_declined"].includes(a.status) ? `
+    ${["applied","shortlisted","interview_invited","interview_accepted","interview_declined"].includes(a.status) ? `
       <button class="btn btn-dark btn-block" onclick="openInterviewInvite('${a.id}')">${a.interviewAt ? "Reschedule interview" : "Invite to interview"}</button>
     ` : ""}
     ${a.status==="interview_accepted" ? `
