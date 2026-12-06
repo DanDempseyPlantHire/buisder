@@ -149,16 +149,31 @@ async function getAccountSafety(env, user) {
 }
 
 export async function onRequestGet(context) {
+  const progress = { stage: "SESSION" };
+  try {
+    const response = await loadDashboard(context, progress);
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
+  } catch (error) {
+    const reference = crypto.randomUUID();
+    console.error("Deas Jobs bootstrap failure", reference, progress.stage, error?.message || "Unknown error");
+    return json({ error: "Unable to load the account dashboard. Please retry.", code: `BOOT-${progress.stage}`, reference }, { status: 500, headers: { "Cache-Control": "private, no-store" } });
+  }
+}
+
+async function loadDashboard(context, progress) {
   const { env, request } = context;
   const user = await getUser(context);
   if (!user) return json({ user: null });
 
   // Best-effort pilot reminder sweep. At most once every 15 minutes and
   // never allowed to break bootstrap if email delivery has a problem.
+  progress.stage = "EMAIL-REMINDERS";
   await maybeSendDueInterviewReminderEmails(env, request);
 
 
   if (user.isAdmin) {
+    progress.stage = "ADMIN-OVERVIEW";
     const overview = await env.DB.prepare(
       `SELECT
         (SELECT COUNT(*) FROM users) AS totalUsers,
@@ -170,6 +185,7 @@ export async function onRequestGet(context) {
         (SELECT COUNT(*) FROM safety_reports WHERE status IN ('open','reviewing')) AS openReports`
     ).first();
 
+    progress.stage = "ADMIN-VERIFICATIONS";
     const { results: verifications } = await env.DB.prepare(
       `SELECT ep.user_id AS userId,
               u.name AS contactName,
@@ -201,6 +217,7 @@ export async function onRequestGet(context) {
        LIMIT 100`
     ).all();
 
+    progress.stage = "ADMIN-USERS";
     const { results: adminUsers } = await env.DB.prepare(
       `SELECT u.id, u.email, u.name, u.role, u.is_suspended AS isSuspended, u.created_at AS createdAt,
               CASE WHEN au.user_id IS NULL THEN 0 ELSE 1 END AS isAdmin,
@@ -212,6 +229,7 @@ export async function onRequestGet(context) {
        LIMIT 100`
     ).all();
 
+    progress.stage = "ADMIN-JOBS";
     const { results: adminJobs } = await env.DB.prepare(
       `SELECT j.id, j.title, j.company, j.location, j.status, j.created_at AS createdAt,
               u.email AS employerEmail,
@@ -223,6 +241,7 @@ export async function onRequestGet(context) {
        LIMIT 100`
     ).all();
 
+    progress.stage = "ADMIN-REPORTS";
     const { results: moderationReports } = await env.DB.prepare(
       `SELECT r.id, r.target_type AS targetType, r.reason, r.details, r.status,
               r.created_at AS createdAt, r.updated_at AS updatedAt,
@@ -243,6 +262,7 @@ export async function onRequestGet(context) {
        LIMIT 100`
     ).all();
 
+    progress.stage = "ADMIN-AUDIT";
     const { results: auditLog } = await env.DB.prepare(
       `SELECT al.id, al.action, al.target_type AS targetType, al.target_id AS targetId,
               al.details, al.created_at AS createdAt,
@@ -253,6 +273,7 @@ export async function onRequestGet(context) {
        LIMIT 50`
     ).all();
 
+    progress.stage = "ADMIN-NOTIFICATIONS";
     return json({
       user,
       notifications: await getNotifications(env, user.id),
@@ -271,14 +292,17 @@ export async function onRequestGet(context) {
   }
 
   if (user.role === "jobseeker") {
+    progress.stage = "SEEKER-REMINDERS";
     await ensureInterviewReminders(env, user.id);
 
+    progress.stage = "SEEKER-PROFILE";
     const profile = await env.DB.prepare("SELECT * FROM jobseeker_profiles WHERE user_id = ?").bind(user.id).first();
     const profileOut = profile ? {
       ...profile,
       photo_url: profile.photo_key ? `/api/files/profile-photo/${user.id}` : null,
       cv_url: profile.cv_key ? `/api/files/cv/${user.id}` : null
     } : {};
+    progress.stage = "SEEKER-APPLICATIONS";
     const { results: applications } = await env.DB.prepare(
       `SELECT a.id, a.job_id as jobId, a.status, a.created_at as date,
               a.shortlisted_at as shortlistedAt,
@@ -305,6 +329,7 @@ export async function onRequestGet(context) {
        LEFT JOIN job_offers o ON o.application_id = a.id
        WHERE a.jobseeker_id = ? ORDER BY a.created_at DESC`
     ).bind(user.id).all();
+    progress.stage = "SEEKER-HISTORY";
     const { results: historyRows } = await env.DB.prepare(
       `SELECT h.application_id as applicationId,
               h.status,
@@ -326,9 +351,11 @@ export async function onRequestGet(context) {
       historyByApplication[row.applicationId].push(row);
     }
 
+    progress.stage = "SEEKER-SKIPS";
     const { results: skipRows } = await env.DB.prepare(
       "SELECT job_id FROM skips WHERE jobseeker_id = ?"
     ).bind(user.id).all();
+    progress.stage = "SEEKER-JOBS";
     const { results: jobs } = await env.DB.prepare(
       `SELECT j.*,
               ep.logo_data AS employer_logo,
@@ -364,6 +391,7 @@ export async function onRequestGet(context) {
          j.created_at DESC`
     ).bind(user.id, user.id).all();
 
+    progress.stage = "SEEKER-DASHBOARD";
     return json({
       user,
       profile: profileOut,
@@ -373,17 +401,19 @@ export async function onRequestGet(context) {
         statusHistory: historyByApplication[a.id] || []
       })),
       skipped: skipRows.map(r => r.job_id),
-      notifications: await getNotifications(env, user.id),
-      account: await getAccountSafety(env, user)
+      notifications: await (progress.stage = "SEEKER-NOTIFICATIONS", getNotifications(env, user.id)),
+      account: await (progress.stage = "SEEKER-ACCOUNT", getAccountSafety(env, user))
     });
   }
 
+  progress.stage = "EMPLOYER-PROFILE";
   // employer
   const profile = await env.DB.prepare("SELECT * FROM employer_profiles WHERE user_id = ?").bind(user.id).first();
   const profileOut = profile ? {
     ...profile,
     logo_url: profile.logo_key ? `/api/files/business-logo/${user.id}` : null
   } : {};
+  progress.stage = "EMPLOYER-JOBS";
   const { results: postedJobs } = await env.DB.prepare(
     `SELECT j.*,
             CASE WHEN ub.job_id IS NOT NULL AND datetime(ub.ends_at)>datetime('now') THEN 1 ELSE 0 END AS is_urgent_boosted,
@@ -397,6 +427,7 @@ export async function onRequestGet(context) {
      WHERE j.employer_id=?
      ORDER BY j.created_at DESC`
   ).bind(user.id).all();
+  progress.stage = "EMPLOYER-APPLICANTS";
   const { results: applicants } = await env.DB.prepare(
     `SELECT a.id, a.job_id as jobId, a.status, a.created_at as date,
             a.shortlisted_at as shortlistedAt,
@@ -442,6 +473,7 @@ export async function onRequestGet(context) {
   ).bind(user.id, user.id, user.id).all();
 
 
+  progress.stage = "EMPLOYER-HISTORY";
   const { results: employerHistoryRows } = await env.DB.prepare(
     `SELECT h.application_id AS applicationId,
             h.status,
@@ -466,6 +498,7 @@ export async function onRequestGet(context) {
     employerHistoryByApplication[row.applicationId].push(row);
   }
 
+  progress.stage = "EMPLOYER-DASHBOARD";
   return json({
     user,
     profile: profileOut,
@@ -480,8 +513,8 @@ export async function onRequestGet(context) {
         : null,
       statusHistory: employerHistoryByApplication[a.id] || []
     })),
-    notifications: await getNotifications(env, user.id),
-    account: await getAccountSafety(env, user),
-    commercial: await getCommercialSnapshot(env, user.id)
+    notifications: await (progress.stage = "EMPLOYER-NOTIFICATIONS", getNotifications(env, user.id)),
+    account: await (progress.stage = "EMPLOYER-ACCOUNT", getAccountSafety(env, user)),
+    commercial: await (progress.stage = "EMPLOYER-COMMERCIAL", getCommercialSnapshot(env, user.id))
   });
 }

@@ -1936,6 +1936,7 @@ let state = {
   integrationsLoading:false,
   pushConfig:{configured:false,publicKey:"",enabled:true,subscribed:false},
   serviceError:"",
+  serviceReference:"",
   authMode:"login",
   authRole:"jobseeker",
   authError:"",
@@ -2438,7 +2439,8 @@ async function api(path, opts = {}){
     method: opts.method || "GET",
     headers: opts.body ? { "Content-Type":"application/json" } : undefined,
     body: opts.body ? JSON.stringify(opts.body) : undefined,
-    credentials:"include"
+    credentials:"include",
+    cache:"no-store"
   });
 
   const raw = await res.text();
@@ -2452,7 +2454,11 @@ async function api(path, opts = {}){
       `Deas Jobs server error (${res.status})`;
 
     const detail = data && data.detail ? ` ${data.detail}` : "";
-    throw new Error(`${message}${detail}`.trim());
+    const failure = new Error(`${message}${detail}`.trim());
+    failure.status = res.status;
+    failure.code = data?.code;
+    failure.reference = data?.reference;
+    throw failure;
   }
 
   return data;
@@ -2460,7 +2466,11 @@ async function api(path, opts = {}){
 
 async function loadBootstrap(){
   const data = await api("/api/bootstrap");
+  if(!data || typeof data !== "object" || !Object.prototype.hasOwnProperty.call(data,"user")){
+    const error = new Error("Invalid bootstrap response"); error.code = "BOOT-RESPONSE"; throw error;
+  }
   state.serviceError = "";
+  state.serviceReference = "";
   state.user = data.user;
   if(!data.user) return;
 
@@ -2513,8 +2523,7 @@ async function boot(){
     try{
       await loadBootstrap();
     }catch(e){
-      state.user = null;
-      state.serviceError = "Deas Jobs could not connect to the service. Check the deployment and try again.";
+      showServiceFailure(e);
     }
   }
 
@@ -2825,8 +2834,7 @@ async function doLogin(){
     await api("/api/auth/login", {method:"POST", body:{email, password, turnstileToken}});
     state.pendingEmail = email;
     state.authError = "";
-    await loadBootstrap();
-    render();
+
   } catch(e){
     state.pendingEmail = email;
     state.authError = e.message;
@@ -2835,7 +2843,13 @@ async function doLogin(){
     }
     resetTurnstile();
     render();
+    return;
   }
+  try{
+    await loadBootstrap();
+    if(!state.user){ const error = new Error("Session not available"); error.code = "BOOT-SESSION-MISSING"; throw error; }
+  }catch(e){ showServiceFailure(e); }
+  render();
 }
 
 async function doForgotPassword(){
@@ -2913,11 +2927,29 @@ async function doLogout(){
 }
 
 
+function showServiceFailure(error){
+  state.user = null;
+  state.serviceError = "Deas Jobs could not load your account. Retry or return to sign in.";
+  const code = typeof error?.code === "string" && /^BOOT-[A-Z-]+$/.test(error.code)
+    ? error.code : (Number.isInteger(error?.status) ? `HTTP-${error.status}` : "BOOT-CONNECTION");
+  const reference = typeof error?.reference === "string" && /^[a-f0-9-]{36}$/i.test(error.reference) ? error.reference : "";
+  state.serviceReference = reference ? `${code} / ${reference}` : code;
+}
+
 async function retryService(){
-  state.serviceError=""; render();
   try{ await loadBootstrap(); }
-  catch(e){ state.serviceError="Deas Jobs could not connect to the service. Check the deployment and try again."; }
+  catch(e){ showServiceFailure(e); }
   render();
+}
+
+async function recoverSignIn(){
+  try{
+    await api("/api/auth/logout", {method:"POST"});
+    location.replace("/login.html?recovery=1");
+  }catch(e){
+    state.serviceError = "Could not sign out. Open Deas Jobs in a private browser window to try a fresh sign-in.";
+    render();
+  }
 }
 
 const NAV_ICON_PATHS = Object.freeze({
@@ -2984,8 +3016,8 @@ function render(){
     topbar.classList.add("hidden"); nav.classList.add("hidden");
     nav.classList.remove("admin-nav", "employer-nav"); document.getElementById("content").classList.remove("admin-nav-space", "employer-nav-space");
     document.getElementById("content").innerHTML = `
-      <div class="hero"><h1>Service unavailable</h1><p>${state.serviceError}</p></div>
-      <div class="section-pad"><div class="card"><strong>Your account data has not been changed.</strong><p class="small">Retry the connection. If the problem continues, check Cloudflare Pages and D1 before making database changes.</p><button class="btn btn-dark btn-block" onclick="retryService()">Retry connection</button></div></div>`;
+      <div class="hero"><h1>Service unavailable</h1><p>${safeText(state.serviceError)}</p></div>
+      <div class="section-pad"><div class="card"><strong>Your account data has not been changed.</strong><p class="small">Retry the connection or return to sign in. If the problem continues, share the error reference with support.</p><p class="small">Error reference: ${safeText(state.serviceReference)}</p><button class="btn btn-dark btn-block" onclick="retryService()">Retry connection</button><button class="btn btn-outline btn-block" style="margin-top:8px" onclick="recoverSignIn()">Return to sign in</button></div></div>`;
     return;
   }
   if(!state.user){
