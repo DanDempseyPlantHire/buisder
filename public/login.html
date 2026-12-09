@@ -2628,7 +2628,7 @@ async function setTab(tab){
 }
 
 function renderAuth(){
-  const errBox = state.authError ? `<div class="notice" style="color:var(--bad)">${state.authError}</div>` : "";
+  const errBox = state.authError ? `<div class="notice" style="color:var(--bad)">${safeText(state.authError)}</div>` : "";
 
   if(state.authMode === "verify-pending"){
     return `
@@ -2640,10 +2640,10 @@ function renderAuth(){
       <div class="section-pad">
         <div class="form-card">
           <div class="auth-success">
-            We sent a verification link to <strong>${state.pendingEmail || "your email address"}</strong>.
-            The link expires in 24 hours.
+            A verification link is required for <strong>${safeText(state.pendingEmail || "your email address")}</strong>.
+            Check your inbox and spam folder. Verification links expire in 24 hours.
           </div>
-          ${!state.security.emailDeliveryConfigured ? `<div class="notice">Email delivery is not configured yet. Configure it before enforcing email verification.</div>` : ""}
+          ${!state.security.emailDeliveryConfigured ? `<div class="notice">Email delivery is temporarily unavailable. Please contact support or try again later.</div>` : ""}
           ${turnstileMarkup()}
           ${errBox}
           <button class="btn btn-dark btn-block" style="margin-top:12px" onclick="doResendVerification()">Resend verification email</button>
@@ -2813,6 +2813,7 @@ async function doSignup(){
 
     if(result.verificationRequired){
       state.authMode = "verify-pending";
+      if(result.emailSent === false) state.authError = "Your account was created, but the verification email could not be sent. Try Resend verification email or contact support. Do not create another account.";
       render();
       return;
     }
@@ -2911,8 +2912,9 @@ async function doResendVerification(){
       body:{email, turnstileToken}
     });
     state.authError = "";
-    toast("If verification is needed, a new email has been sent");
     resetTurnstile();
+    render();
+    toast("Request received. If verification is needed, delivery will be attempted. Check your inbox and spam folder.");
   }catch(e){
     state.authError = e.message;
     resetTurnstile();

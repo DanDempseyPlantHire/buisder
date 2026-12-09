@@ -159,6 +159,7 @@ export function emailVerificationRequired(env) {
 
 export async function sendEmail(env, { to, subject, html, text }) {
   if (!emailDeliveryConfigured(env)) {
+    console.warn("[DEAS-EMAIL] NOT_CONFIGURED");
     return { ok: false, configured: false };
   }
 
@@ -179,6 +180,7 @@ export async function sendEmail(env, { to, subject, html, text }) {
       })
     });
   } catch (e) {
+    console.warn("[DEAS-EMAIL] PROVIDER_UNREACHABLE");
     return {
       ok: false,
       configured: true,
@@ -188,12 +190,10 @@ export async function sendEmail(env, { to, subject, html, text }) {
   }
 
   if (!response.ok) {
-    return {
-      ok: false,
-      configured: true,
-      status: response.status,
-      detail: await response.text().catch(() => "")
-    };
+    const detail = await response.text().catch(() => "");
+    // Do not log recipient addresses, email contents, tokens, credentials or provider response bodies.
+    console.warn("[DEAS-EMAIL] PROVIDER_REJECTED", { status: response.status });
+    return { ok: false, configured: true, status: response.status, detail };
   }
 
   const data = await response.json().catch(() => null);

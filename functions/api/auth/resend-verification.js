@@ -38,18 +38,18 @@ export async function onRequestPost({ request, env }) {
 
   // Generic response avoids confirming whether an email is registered.
   if (!user || user.email_verified) {
-    return json({ ok: true, message: "If verification is needed, an email has been sent." });
+    return json({ ok: true, message: "Request received. If verification is needed, email delivery will be attempted." });
   }
 
   const token = await createAuthToken(env, user.id, "verify_email", 24 * 3600);
-  const link = `${appOrigin(env, request)}/?verify=${encodeURIComponent(token)}`;
+  const link = `${appOrigin(env, request)}/login.html?verify=${encodeURIComponent(token)}`;
 
   await sendEmail(env, {
     to: user.email,
-    subject: "Verify your Buisder email",
-    html: `<p><a href="${link}">Verify your Buisder email address</a></p><p>This link expires in 24 hours.</p>`,
-    text: `Verify your Buisder email: ${link}\nThis link expires in 24 hours.`
+    subject: "Verify your Deas Jobs email",
+    html: `<p><a href="${link}">Verify your Deas Jobs email address</a></p><p>This link expires in 24 hours.</p>`,
+    text: `Verify your Deas Jobs email: ${link}\nThis link expires in 24 hours.`
   });
 
-  return json({ ok: true, message: "If verification is needed, an email has been sent." });
+  return json({ ok: true, message: "Request received. If verification is needed, email delivery will be attempted." });
 }

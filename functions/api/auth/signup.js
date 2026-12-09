@@ -28,12 +28,12 @@ export async function onRequestPost({ request, env }) {
   if (!email || !password || !role) return err("Email, password and role are required");
   if (!["jobseeker", "employer"].includes(role)) return err("Role must be jobseeker or employer");
   if (!acceptedTerms || !acceptedPrivacy) {
-    return err("You must accept the Buisder Pilot Terms and Privacy Summary to create an account.");
+    return err("You must accept the Deas Jobs Pilot Terms and Privacy Summary to create an account.");
   }
   if (!eligibilityConfirmed) {
     return err(role === "jobseeker"
       ? "Confirm that you are at least 16 years old."
-      : "Confirm that you are authorised to use Buisder for this business.");
+      : "Confirm that you are authorised to use Deas Jobs for this business.");
   }
 
   const cleanEmail = String(email).toLowerCase().trim();
@@ -122,13 +122,13 @@ export async function onRequestPost({ request, env }) {
 
   if (requireVerification) {
     const token = await createAuthToken(env, id, "verify_email", 24 * 3600);
-    const link = `${appOrigin(env, request)}/?verify=${encodeURIComponent(token)}`;
+    const link = `${appOrigin(env, request)}/login.html?verify=${encodeURIComponent(token)}`;
 
     const sent = await sendEmail(env, {
       to: cleanEmail,
-      subject: "Verify your Buisder email",
-      html: `<p>Welcome to Buisder.</p><p><a href="${link}">Verify your email address</a></p><p>This link expires in 24 hours.</p>`,
-      text: `Welcome to Buisder. Verify your email: ${link}\nThis link expires in 24 hours.`
+      subject: "Verify your Deas Jobs email",
+      html: `<p>Welcome to Deas Jobs.</p><p><a href="${link}">Verify your email address</a></p><p>This link expires in 24 hours.</p>`,
+      text: `Welcome to Deas Jobs. Verify your email: ${link}\nThis link expires in 24 hours.`
     });
 
     if (!sent.ok) {

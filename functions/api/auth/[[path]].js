@@ -200,7 +200,7 @@ const route3 = (() => {
   
     // Generic response avoids confirming whether an email is registered.
     if (!user || user.email_verified) {
-      return json({ ok: true, message: "If verification is needed, an email has been sent." });
+      return json({ ok: true, message: "Request received. If verification is needed, email delivery will be attempted." });
     }
   
     const token = await createAuthToken(env, user.id, "verify_email", 24 * 3600);
@@ -213,7 +213,7 @@ const route3 = (() => {
       text: `Verify your Deas Jobs email: ${link}\nThis link expires in 24 hours.`
     });
   
-    return json({ ok: true, message: "If verification is needed, an email has been sent." });
+    return json({ ok: true, message: "Request received. If verification is needed, email delivery will be attempted." });
   }
   return { onRequestPost };
 })();
