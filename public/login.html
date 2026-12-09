@@ -1861,6 +1861,70 @@
     .employer-jobs-list-section .employer-job-manage-actions>.btn:last-child:nth-child(odd){grid-column:1/-1}
     .employer-jobs-list-section .employer-job-manage-actions .employer-job-urgent-action{grid-column:1/-1}
     @media(max-width:350px){.employer-jobs-list-section .employer-job-actions-main{gap:6px}.employer-jobs-list-section .employer-job-manage-actions{grid-template-columns:1fr}}
+
+    /* v25.51 — verification, employer dashboard and horizontal swipe feedback. */
+    .app .verify-screen{max-width:430px;margin:0 auto;padding:24px 18px 30px;text-align:center;color:#283743}
+    .app .verify-screen .auth-brand{justify-content:center;gap:9px;margin:0 0 25px;color:#283743!important;font-size:17px;font-weight:750}
+    .app .verify-screen .auth-brand img{width:48px;height:48px;object-fit:contain}
+    .app .verify-screen .verify-panel{padding:24px 18px 20px;text-align:center;min-width:0}
+    .verify-symbol{width:62px;height:62px;margin:0 auto 15px;display:grid;place-items:center;background:#e7f0f8;color:#315d82;border:1px solid #c9dce9;border-radius:14px!important}
+    .verify-symbol svg{width:32px;height:32px}
+    .app.auth-layout #content .verify-screen .auth-brand span{color:#283743!important;font-size:17px;font-weight:750}
+    .app.auth-layout #content .verify-screen h1{font-size:26px;line-height:1.2;letter-spacing:-.03em;color:#283743!important;margin:0 0 10px}
+    .verify-screen .verify-intro{font-size:14px;line-height:1.5;margin:0 0 18px;color:#526675!important}
+    .verify-screen .verify-recipient{text-align:left;margin:0 0 15px;padding:12px;background:#edf3f8;border:1px solid #d5e0e9;border-radius:8px!important;overflow-wrap:anywhere}
+    .verify-recipient small{display:block;color:#526675!important;font-size:11px;margin-bottom:4px}
+    .verify-recipient strong{font-size:14px;line-height:1.4}
+    .verify-screen .verify-help{text-align:left;font-size:13px;line-height:1.55;color:#526675!important;margin:0 0 16px}
+    .verify-screen .verify-actions{display:grid;gap:9px;margin-top:12px}
+    .verify-screen .verify-actions .btn{min-height:46px;font-size:14px}
+    .verify-screen .verify-feedback{padding:10px 12px;border:1px solid #d5e0e9;background:#edf3f8;color:#304e68!important;text-align:left;font-size:13px;line-height:1.45;margin:10px 0;overflow-wrap:anywhere}
+    .verify-screen .verify-error{background:#fff1f0;border-color:#efc4c0;color:#9e2929!important}
+    .verify-screen .verify-foot{margin:18px 0 0;font-size:13px;color:#526675!important}
+    .verify-screen .verify-foot a{color:#315d82!important;font-weight:650}
+    .verify-screen .verify-input{text-align:left;margin-bottom:14px}
+    .verify-screen .verify-input input{width:100%;min-height:44px}
+    .verify-screen .btn:disabled{opacity:.6;cursor:wait}
+    @media(max-width:699px){
+      .app.auth-layout:has(.verify-screen) #content{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+      .app .verify-screen{padding:20px 14px 24px}
+      .app .verify-screen .verify-panel{padding:20px 14px}
+    }
+    .app .employer-dashboard .dashboard-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+    .app .employer-dashboard .dashboard-actions .btn{width:100%;min-width:0;min-height:44px;font-size:13px;line-height:1.2;padding:10px 6px;text-align:center;white-space:normal;overflow-wrap:anywhere}
+    .app .employer-dashboard .dashboard-actions .dashboard-primary{background:#51799d!important;color:#fff!important;border-color:#51799d!important}
+    .app .employer-dashboard .dashboard-actions .btn .nav-icon{width:17px;height:17px;flex-shrink:0}
+    .app .employer-dashboard .dashboard-summary{margin:0 0 10px;font-size:14px;font-weight:700}
+    .app .employer-dashboard .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:12px}
+    .app .employer-dashboard .stat{min-width:0;min-height:73px;padding:12px 4px;display:flex;flex-direction:column;justify-content:center;gap:5px}
+    .app .employer-dashboard .stat strong{font-size:23px;line-height:1.1}
+    .app .employer-dashboard .stat span{font-size:11px;line-height:1.25;overflow-wrap:anywhere}
+    .app .employer-dashboard .employer-jobs-dashboard-link{padding:12px 0 0;border-top:1px solid var(--line-dark);align-items:center;margin-top:10px}
+    .app .employer-dashboard .employer-jobs-dashboard-link .btn{min-height:44px;flex-shrink:0;font-size:12px;white-space:normal}
+    @media(max-width:699px){
+      .app.employer-account.viewport-fit{height:100dvh;padding-top:env(safe-area-inset-top,0px)!important}
+      .app.employer-account.viewport-fit #content{overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
+      .app.employer-account.viewport-fit #content>.employer-dashboard{height:auto;min-height:100%;overflow:visible;display:flex;flex-direction:column}
+      .app.employer-account.viewport-fit .employer-dashboard>.hero{margin:10px 12px;padding:14px 12px}
+      .app.employer-account.viewport-fit .employer-dashboard>.hero h1{font-size:22px;line-height:1.2;margin-bottom:4px}
+      .app.employer-account.viewport-fit .employer-dashboard>.hero p{display:block;font-size:12px}
+      .app.employer-account.viewport-fit .employer-dashboard>.section-pad{flex:1 0 auto;padding:4px 12px 14px;overflow:visible;display:block}
+      .app.employer-account.viewport-fit .employer-dashboard .verification-card{font-size:12px;padding:10px;margin-bottom:14px;line-height:1.35}
+      .app.employer-account.viewport-fit .employer-dashboard .verification-card>div{display:block;font-size:11px!important}
+      .app.employer-account.viewport-fit .employer-dashboard .stat{padding:10px 4px}
+      .app.employer-account.viewport-fit .employer-dashboard .stat strong{font-size:23px}
+      .app.employer-account.viewport-fit .employer-dashboard .stat span{font-size:11px}
+      .app.employer-account.viewport-fit .bottomnav.employer-nav:not(.hidden){position:relative!important;left:auto!important;right:auto!important;transform:none!important;width:100%!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;max-height:none!important}
+    }
+    .app .feed:has(.swipe-simplified){overflow:hidden}
+    .app .swipe-simplified{touch-action:pan-y;will-change:transform;--swipe-tint:transparent;--swipe-opacity:0}
+    .app .swipe-simplified::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:3;background:var(--swipe-tint);opacity:var(--swipe-opacity);transition:opacity .15s ease}
+    .app .swipe-simplified .swipe-overlay{z-index:4;pointer-events:none}
+    .app .swipe-simplified.swipe-dragging::after{transition:none}
+    .app .swipe-simplified.swipe-exiting{pointer-events:none}
+    .app .swipe-simplified.swipe-exiting::after{transition:opacity .23s ease}
+    @media(prefers-reduced-motion:reduce){.app .swipe-simplified::after{transition:none!important}}
+
 </style>
   <script>try{document.documentElement.setAttribute('data-deas-theme',localStorage.getItem('deas-theme')==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-deas-theme','dark')}</script>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
@@ -1941,6 +2005,8 @@ let state = {
   authRole:"jobseeker",
   authError:"",
   pendingEmail:"",
+  verifyNotice:"",
+  verificationResending:false,
   resetToken:"",
   pilotConfig:{pilotName:"Deas Jobs",inviteRequired:false,status:"active"},
   security:{
@@ -2632,24 +2698,25 @@ function renderAuth(){
 
   if(state.authMode === "verify-pending"){
     return `
-      <div class="hero">
+      <section class="verify-screen" aria-labelledby="verifyHeading">
         <div class="auth-brand"><img src="/brand/deasjobs-logo.png" alt="Deas Jobs logo"><span>Deas Jobs</span></div>
-        <h1>Check your email</h1>
-        <p>Verify your email to log in.</p>
-      </div>
-      <div class="section-pad">
-        <div class="form-card">
-          <div class="auth-success">
-            A verification link is required for <strong>${safeText(state.pendingEmail || "your email address")}</strong>.
-            Check your inbox and spam folder. Verification links expire in 24 hours.
-          </div>
-          ${!state.security.emailDeliveryConfigured ? `<div class="notice">Email delivery is temporarily unavailable. Please contact support or try again later.</div>` : ""}
+        <div class="form-card verify-panel">
+          <div class="verify-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></div>
+          <h1 id="verifyHeading">Check your email</h1>
+          <p class="verify-intro">Verify your email to log in.</p>
+          ${state.pendingEmail ? `<div class="verify-recipient"><small>Email address</small><strong data-no-translate>${safeText(state.pendingEmail)}</strong></div>` : `<div class="verify-input"><label for="verifyEmail">Email address</label><input id="verifyEmail" type="email" autocomplete="email" placeholder="you@example.com" required></div>`}
+          <p class="verify-help">Open the verification link in your inbox. Check your spam folder if you cannot find it. Verification links expire in 24 hours.</p>
+          ${!state.security.emailDeliveryConfigured ? `<div class="verify-feedback verify-error" role="alert">Email delivery is temporarily unavailable. Please contact support or try again later.</div>` : ""}
           ${turnstileMarkup()}
-          ${errBox}
-          <button class="btn btn-dark btn-block" style="margin-top:12px" onclick="doResendVerification()">Resend verification email</button>
-          <button class="btn btn-outline btn-block" style="margin-top:8px" onclick="state.authMode='login';state.authError='';render()">Back to login</button>
+          ${state.authError ? `<div class="verify-feedback verify-error" role="alert">${safeText(state.authError)}</div>` : ""}
+          ${state.verifyNotice ? `<div class="verify-feedback" role="status">${safeText(state.verifyNotice)}</div>` : ""}
+          <div class="verify-actions">
+            <button type="button" class="btn btn-dark btn-block" id="verifyResend" onclick="doResendVerification()">Resend verification email</button>
+            <button type="button" class="btn btn-outline btn-block" onclick="state.authMode='login';state.authError='';state.verifyNotice='';render()">Back to login</button>
+          </div>
         </div>
-      </div>
+        <p class="verify-foot"><a href="/contact.html">Contact us</a></p>
+      </section>
     `;
   }
 
@@ -2809,6 +2876,7 @@ async function doSignup(){
 
     state.authError = "";
     state.pendingEmail = email;
+    state.verifyNotice = "";
     clearGrowthAttribution();
 
     if(result.verificationRequired){
@@ -2839,6 +2907,7 @@ async function doLogin(){
   } catch(e){
     state.pendingEmail = email;
     state.authError = e.message;
+    state.verifyNotice = "";
     if(String(e.message).toLowerCase().includes("verify your email")){
       state.authMode = "verify-pending";
     }
@@ -2897,28 +2966,26 @@ async function doResetPassword(){
 }
 
 async function doResendVerification(){
-  const email = state.pendingEmail || "";
-  if(!email){
-    state.authError = "Enter your email on the login screen first";
-    state.authMode = "login";
-    render();
-    return;
-  }
-
+  if(state.verificationResending) return;
+  const input = document.getElementById("verifyEmail");
+  if(input && !input.reportValidity()) return;
+  const email = input ? input.value.trim() : state.pendingEmail || "";
+  if(!email) return;
+  state.pendingEmail = email;
+  state.verifyNotice = "";
+  state.verificationResending = true;
+  const button = document.getElementById("verifyResend");
+  if(button){button.disabled = true;button.textContent = "Sending…";}
   try{
     const turnstileToken = authTurnstileToken();
-    await api("/api/auth/resend-verification", {
-      method:"POST",
-      body:{email, turnstileToken}
-    });
+    await api("/api/auth/resend-verification", {method:"POST",body:{email, turnstileToken}});
     state.authError = "";
-    resetTurnstile();
-    render();
-    toast("Request received. If verification is needed, delivery will be attempted. Check your inbox and spam folder.");
+    state.verifyNotice = "Request received. If verification is needed, delivery will be attempted. Check your inbox and spam folder.";
   }catch(e){
     state.authError = e.message;
-    resetTurnstile();
-    render();
+  }finally{
+    state.verificationResending = false;
+    if(state.authMode === "verify-pending" && !state.user){resetTurnstile();render();}
   }
 }
 
@@ -3400,9 +3467,9 @@ function renderSwipeCard(job, remaining){
           <p data-no-translate>${safeText(job.description || "Open the details to learn more about this opportunity.")}</p>
         </div>
         <div class="swipe-actions">
-          <button class="big-action skip" onclick="skipCurrent()" aria-label="Skip this job">Skip</button>
+          <button class="big-action skip" onclick="slideCurrent('skip')" aria-label="Skip this job">Skip</button>
           <button class="big-action details" onclick="showJob('${job.id}')" aria-label="View full job details">Details</button>
-          <button class="big-action accept" onclick="acceptCurrent()" aria-label="Apply to this job">Apply</button>
+          <button class="big-action accept" onclick="slideCurrent('apply')" aria-label="Apply to this job">Apply</button>
         </div>
       </div>
     </div>
@@ -6103,15 +6170,15 @@ function renderEmployer(){
   if(state.tab==="applicants") return renderApplicants();
   if(state.tab==="profile") return renderBusinessProfile();
   return `
-    <div class="dashboard-fit">
+    <div class="dashboard-fit employer-dashboard">
       <div class="hero">
         <h1>Employer dashboard</h1>
         <p>Manage your hiring.</p>
-        <div class="cta-row">
-          <button class="btn btn-light" onclick="startPostOpportunity('job')">Post a job</button>
-          <button class="btn btn-soft" onclick="startPostOpportunity('work-experience')">Work experience</button>
-          <button class="btn btn-soft" onclick="setTab('post')">Manage jobs</button>
-          <button class="btn btn-soft" onclick="setTab('applicants')">Applicants</button>
+        <div class="dashboard-actions">
+          <button class="btn btn-light dashboard-primary" onclick="startPostOpportunity('job')">${navIcon('jobs')}<span>Post a job</span></button>
+          <button class="btn btn-soft" onclick="startPostOpportunity('work-experience')">${navIcon('experience')}<span>Work experience</span></button>
+          <button class="btn btn-soft" onclick="setTab('post')">${navIcon('dashboard')}<span>Manage jobs</span></button>
+          <button class="btn btn-soft" onclick="setTab('applicants')">${navIcon('applicants')}<span>Applicants</span></button>
         </div>
       </div>
       <div class="section-pad">
@@ -6119,6 +6186,7 @@ function renderEmployer(){
           <strong>${businessVerificationLabel(state.profile.verification_status)}</strong>
           <div style="margin-top:4px;font-size:12px">${state.profile.verification_status==="verified" ? "Your listings show a verified badge." : state.profile.verification_status==="pending" ? "Verification pending." : "Complete your business verification."}</div>
         </div>
+        <h2 class="dashboard-summary">Overview</h2>
         <div class="stats">
           <div class="stat"><strong>${state.postedJobs.filter(j=>j.status==="active").length}</strong><span>Active listings</span></div>
           <div class="stat"><strong>${state.applicants.length}</strong><span>Applicants</span></div>
@@ -6778,62 +6846,77 @@ function toast(msg){
   setTimeout(()=>t.classList.add("hidden"), 1800);
 }
 
+// A committed gesture keeps its own job ID; a refresh must never apply to a different card.
+function paintSwipe(card, distance, committed=false){
+  const positive = distance >= 0;
+  const intensity = committed ? 0.88 : Math.min(Math.abs(distance)/180, 0.45);
+  card.style.setProperty("--swipe-tint", positive ? "#159653" : "#d42d39");
+  card.style.setProperty("--swipe-opacity", String(intensity));
+  const like = card.querySelector("#likeBadge"), nope = card.querySelector("#nopeBadge");
+  if(like) like.style.opacity = positive ? String(committed ? 1 : Math.min(Math.abs(distance)/80,1)) : "0";
+  if(nope) nope.style.opacity = positive ? "0" : String(committed ? 1 : Math.min(Math.abs(distance)/80,1));
+}
+
+let swipeCommit = null;
+function slideCurrent(action){
+  const card = document.getElementById("swipeCard");
+  if(!card || swipeCommit || card.classList.contains("swipe-exiting")) return;
+  const jobId = card.dataset.id, tab = state.tab;
+  if(String(currentFeedJobs()[0]?.id) !== jobId) return;
+  const commit = {jobId,tab}; swipeCommit = commit;
+  const direction = action === "apply" ? 1 : -1;
+  card.classList.remove("swipe-dragging");
+  card.classList.add("swipe-exiting");
+  card.style.transition = "transform .24s cubic-bezier(.22,.7,.25,1)";
+  paintSwipe(card,direction*180,true);
+  card.style.transform = `translateX(${direction*125}%)`;
+  const finish = ()=>{
+    if(swipeCommit !== commit) return;
+    swipeCommit = null;
+    if(state.mode !== "jobseeker" || state.tab !== tab || String(currentFeedJobs()[0]?.id) !== jobId){
+      if(card.isConnected){card.classList.remove("swipe-exiting");card.style.transform="";paintSwipe(card,0);}
+      return;
+    }
+    if(action === "apply") acceptCurrent(); else skipCurrent();
+  };
+  if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){finish();return;}
+  card.addEventListener("transitionend",e=>{if(e.target===card && e.propertyName==="transform") finish();},{once:true});
+  setTimeout(finish,260);
+}
+
 function setupSwipe(){
   const card = document.getElementById("swipeCard");
   if(!card) return;
-  const like = document.getElementById("likeBadge");
-  const nope = document.getElementById("nopeBadge");
-  let startX = 0, currentX = 0, dragging = false;
-
-  const pointerDown = (clientX) => {
-    dragging = true;
-    startX = clientX;
-    currentX = 0;
-    card.style.transition = "none";
+  let pointer = null, startX = 0, startY = 0, currentX = 0, horizontal = false;
+  const reset = ()=>{
+    pointer = null;horizontal = false;currentX=0;
+    card.classList.remove("swipe-dragging");
+    card.style.transition = "transform .2s ease";
+    card.style.transform = "";paintSwipe(card,0);
   };
-
-  const pointerMove = (clientX) => {
-    if(!dragging) return;
-    currentX = clientX - startX;
-    const rotate = currentX * 0.06;
-    card.style.transform = `translateX(${currentX}px) rotate(${rotate}deg)`;
-    if(currentX > 0){
-      like.style.opacity = Math.min(currentX/80, 1);
-      nope.style.opacity = 0;
-    } else {
-      nope.style.opacity = Math.min(Math.abs(currentX)/80, 1);
-      like.style.opacity = 0;
+  card.addEventListener("pointerdown",e=>{
+    if(!e.isPrimary || e.button !== 0 || swipeCommit || e.target.closest("button,a,input,select,textarea")) return;
+    pointer=e.pointerId;startX=e.clientX;startY=e.clientY;currentX=0;horizontal=false;
+    card.setPointerCapture(e.pointerId);
+  });
+  card.addEventListener("pointermove",e=>{
+    if(e.pointerId !== pointer) return;
+    const dx=e.clientX-startX,dy=e.clientY-startY;
+    if(!horizontal){
+      if(Math.abs(dy)>10 && Math.abs(dy)>Math.abs(dx)){reset();return;}
+      if(Math.abs(dx)<8) return;
+      horizontal=true;card.classList.add("swipe-dragging");card.style.transition="none";
     }
-  };
-
-  const pointerUp = () => {
-    if(!dragging) return;
-    dragging = false;
-    card.style.transition = "transform .25s ease, opacity .25s ease";
-    if(currentX > 120){
-      card.style.transform = "translateX(120%) rotate(18deg)";
-      like.style.opacity = 1;
-      acceptCurrent();
-      return;
-    }
-    if(currentX < -120){
-      card.style.transform = "translateX(-120%) rotate(-18deg)";
-      nope.style.opacity = 1;
-      skipCurrent();
-      return;
-    }
-    card.style.transform = "";
-    like.style.opacity = 0;
-    nope.style.opacity = 0;
-  };
-
-  card.addEventListener("mousedown", e => pointerDown(e.clientX));
-  window.addEventListener("mousemove", e => pointerMove(e.clientX));
-  window.addEventListener("mouseup", pointerUp);
-
-  card.addEventListener("touchstart", e => pointerDown(e.touches[0].clientX), {passive:true});
-  card.addEventListener("touchmove", e => pointerMove(e.touches[0].clientX), {passive:true});
-  card.addEventListener("touchend", pointerUp);
+    currentX=dx;card.style.transform=`translateX(${currentX}px)`;paintSwipe(card,currentX);
+  });
+  card.addEventListener("pointerup",e=>{
+    if(e.pointerId!==pointer) return;
+    const distance=currentX, threshold=Math.min(120,card.clientWidth*.3);
+    if(horizontal && Math.abs(distance)>=threshold){pointer=null;horizontal=false;slideCurrent(distance>0?"apply":"skip");}
+    else reset();
+  });
+  card.addEventListener("pointercancel",e=>{if(e.pointerId===pointer) reset();});
+  card.addEventListener("lostpointercapture",e=>{if(e.pointerId===pointer) reset();});
 }
 
 boot();
