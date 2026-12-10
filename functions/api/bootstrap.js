@@ -426,7 +426,7 @@ async function loadDashboard(context, progress) {
      FROM jobs j
      LEFT JOIN job_urgent_boosts ub ON ub.job_id=j.id
      LEFT JOIN job_promotions jp ON jp.job_id=j.id
-     WHERE j.employer_id=?
+     WHERE j.employer_id=? AND j.status<>'deleted'
      ORDER BY j.created_at DESC`
   ).bind(user.id).all();
   progress.stage = "EMPLOYER-APPLICANTS";

@@ -23,6 +23,7 @@ export async function onRequestGet(context) {
             ep.company_name AS companyName,
             a.plan_code AS planCode, p.name AS planName,
             a.status, a.source, a.access_ends_at AS accessEndsAt,
+            (SELECT b.plan_code FROM billing_subscriptions b WHERE b.employer_id=u.id AND b.status IN ('active','trialing') AND b.current_period_end>unixepoch('now') ORDER BY b.updated_at DESC,b.stripe_subscription_id DESC LIMIT 1) AS paidPlanCode,
             p.price_mode AS priceMode, p.monthly_price_cents AS monthlyPriceCents,
             p.active_job_limit AS activeJobLimit,
             p.featured_job_limit AS featuredJobLimit,

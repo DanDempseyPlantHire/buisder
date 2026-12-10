@@ -4909,7 +4909,9 @@ async function restoreStripeSubscription(sessionId=''){
 }
 async function fetchBillingStatus(){
   try{state.billing=await api('/api/billing/status'); await loadBootstrap();}catch(e){state.billing={enabled:false,error:e.message};}
+  const enteredCode=document.getElementById('commercialCode')?.value;
   render();
+  if(enteredCode && document.getElementById('commercialCode')) document.getElementById('commercialCode').value=enteredCode;
 }
 async function fetchAdminBilling(){
   try{state.adminBilling=await api('/api/billing/admin');}catch(e){state.adminBilling={enabled:false,error:e.message};}
@@ -5015,6 +5017,7 @@ function renderCommercialPlan(){
       <p>Choose your job posting and promotion allowances.</p>
     </div>
     <div class="section-pad">
+      <div class="form-card"><h2>Have a reference code?</h2><p class="small">Enter your code for free plan access. No card required; access ends automatically with no renewal.</p><p class="small">Promo access is available to eligible Free accounts only.</p><label for="commercialCode">Reference code</label><input id="commercialCode" maxlength="40" autocomplete="off" autocapitalize="characters" placeholder="Enter code"><button class="btn btn-dark btn-block" onclick="applyCommercialCode()">Redeem code</button></div>
       <details class="plan-promotion-explainer">
         <summary>What is a promoted job?</summary>
         <p>Promoted jobs appear ahead of standard jobs in eligible jobseekers' swipe feeds.</p>
@@ -5030,7 +5033,7 @@ function renderCommercialPlan(){
           <div>
             <span class="commercial-badge">${a.status==='trial'?'Trial':cap(a.status||'active')}</span>
             <h2 style="margin:8px 0 2px">${safeText(a.planName || cap(a.planCode || 'free'))}${a.planCode==='ultra' ? ' <span class="commercial-badge best-value">Best Value</span>' : ''}</h2>
-            <div class="plan-price">${a.source==='promo' ? '€0 · Free access' : commercialPrice(a)}</div>
+            <div class="plan-price">${a.source==='promo' ? '€0 · Free access' : a.source==='admin_subscription' ? 'Complimentary upgrade' : commercialPrice(a)}</div>
             
           </div>
           <div class="small" style="text-align:right">${commercialEndLabel(a.accessEndsAt)}</div>
@@ -5038,9 +5041,10 @@ function renderCommercialPlan(){
         <div style="margin-top:14px"><strong>${u.activeJobs || 0} / ${a.activeJobLimit < 0 ? 'Unlimited' : a.activeJobLimit} active jobs (including promoted)</strong><div class="usage-meter"><span style="width:${planUsagePercent(u.activeJobs,a.activeJobLimit)}%"></span></div></div>
         <div style="margin-top:12px"><strong>${u.featuredJobs || 0} / ${a.featuredJobLimit < 0 ? 'Unlimited' : a.featuredJobLimit} promoted jobs (within total)</strong><div class="usage-meter"><span style="width:${planUsagePercent(u.featuredJobs,a.featuredJobLimit)}%"></span></div></div>
       </div>
+      ${a.source==='admin_subscription' ? `<div class="notice">Your administrator has upgraded your benefits. Stripe billing remains on ${safeText(cap(billing.subscription?.planCode||'your paid plan'))}. The upgrade ends if your paid subscription ends or payment fails.</div>` : ''}
       ${a.source==='expired' ? `<div class="notice">Your previous plan has ended. You are on Free. Extra listings have been paused, not deleted. Existing applications are retained.</div>` : ''}
       ${pending ? `<div class="notice"><strong>Access request pending:</strong> ${pending.requestedPlanName}. Deas Jobs admin will review it.</div>` : ''}
-      ${a.planCode==='free' ? `<div class="form-card"><h2>Have a reference code?</h2><p class="small">Enter your code for free plan access. No card required; access ends automatically with no renewal.</p><label for="commercialCode">Reference code</label><input id="commercialCode" maxlength="40" autocomplete="off" autocapitalize="characters" placeholder="Enter code"><button class="btn btn-dark btn-block" onclick="applyCommercialCode()">Redeem code</button></div>` : a.source==='promo' ? `<div class="notice">Your free access ends automatically. No payment will be taken.</div>` : ''}
+      ${a.source==='promo' ? `<div class="notice">Your free access ends automatically. No payment will be taken.</div>` : ''}
       <div class="title-row"><h2>Compare plans</h2><span>Per month</span></div>
       <div class="plan-grid plan-choice-list">
         ${(c.plans || []).filter(p=>p.isPublic || p.code===a.planCode).map(plan=>`
@@ -5073,11 +5077,12 @@ function openEmployerPlanAdmin(employerId){
   openModal(`
     <h3>Commercial access</h3>
     <p><strong>${e.companyName || e.name || e.email}</strong><br><span class="small">Current: ${e.planName || cap(e.planCode || 'free')}</span></p>
+    ${e.paidPlanCode ? `<div class="notice">Paid Stripe plan: ${safeText(cap(e.paidPlanCode))}. Select a higher plan for a complimentary upgrade, or select the paid plan to remove the upgrade. This does not change the Stripe charge.</div>` : ''}
     <label>Plan</label>
     <select id="adminEmployerPlan">${(c.plans||[]).filter(p=>p.isPublic||p.code===e.planCode).map(p=>`<option value="${p.code}" ${p.code===e.planCode?'selected':''}>${p.name}</option>`).join('')}</select>
     <label>Access type</label>
     <select id="adminEmployerAccessType" onchange="document.getElementById('adminEmployerTrialDays').disabled=this.value!=='trial'">
-      <option value="active">Active / no expiry</option>
+      <option value="active">${e.paidPlanCode?'While paid subscription remains active':'Active / no expiry'}</option>
       <option value="trial">Timed trial</option>
     </select>
     <label>Trial days</label>
@@ -5910,10 +5915,10 @@ function renderAdminJobs(){
               ? `<span class="verified-badge">✓ Verified employer</span>`
               : `<span class="unverified-badge">Employer not verified</span>`}
           </div>
-          <button class="btn ${j.status==="active" ? "btn-bad" : "btn-good"} btn-block"
+          ${j.status==='deleted' ? `<div class="small">Deleted listing</div>` : `<button class="btn ${j.status==="active" ? "btn-bad" : "btn-good"} btn-block"
             onclick="adminJobAction('${j.id}','${j.status==="active" ? "close" : "reopen"}')">
             ${j.status==="active" ? "Close job" : "Reopen job"}
-          </button>
+          </button>`}
         </div>
       `).join("")}
     </div>
@@ -6109,6 +6114,7 @@ function renderEmployerJobListings(){
                   <button type="button" class="btn btn-bad" onclick="updateJobStatus('${j.id}','close')">Close</button>
                 ` : `
                   <button type="button" class="btn btn-good" onclick="updateJobStatus('${j.id}','reopen')">Reopen job</button>
+                  ${j.status==='closed' ? `<button type="button" class="btn btn-bad" onclick="deleteClosedJob('${j.id}')">Delete job</button>` : ''}
                 `}
               </div>
             </details>
@@ -6241,6 +6247,14 @@ function viewJobApplicants(jobId){
   // Every applicant is shown. No filtering by job, stage, or candidate attributes.
   state.tab = "applicants";
   render();
+}
+
+async function deleteClosedJob(jobId){
+  if(!confirm('Delete this closed job? It will disappear from your Jobs list. Existing applications and hiring records are retained.')) return;
+  try{
+    await api(`/api/jobs/${jobId}`, {method:'DELETE'});
+    await loadBootstrap();render();toast('Job deleted');
+  }catch(e){toast(e.message);}
 }
 
 async function updateJobStatus(jobId, action){

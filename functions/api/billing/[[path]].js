@@ -202,7 +202,8 @@ async function reconcile(context){
     // syncSubscription verifies that plan_code exists and that access is active.
     await syncSubscription(env,sub);
     const account=await env.DB.prepare('SELECT plan_code AS planCode, source FROM employer_commercial_accounts WHERE employer_id=?').bind(user.id).first();
-    if(account?.source!=='stripe' || account.planCode!==sub.metadata.plan_code){
+    const verified=await env.DB.prepare(`SELECT 1 FROM billing_subscriptions WHERE stripe_subscription_id=? AND employer_id=? AND status IN ('active','trialing') AND current_period_end>unixepoch('now')`).bind(sub.id,user.id).first();
+    if(!verified || !(account?.source==='admin_subscription' || (account?.source==='stripe' && account.planCode===sub.metadata.plan_code))){
       return err('Stripe subscription was found, but Deas Jobs could not activate the plan. Check Cloudflare billing logs.',503);
     }
     return respond({ok:true,planCode:account.planCode,status:sub.status});

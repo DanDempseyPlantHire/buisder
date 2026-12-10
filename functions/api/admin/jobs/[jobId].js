@@ -16,8 +16,9 @@ export async function onRequestPost(context) {
   ).bind(params.jobId).first();
   if (!target) return err("Job not found", 404);
 
+  if (target.status === "deleted") return err("This job has been deleted",409);
   const status = action === "close" ? "closed" : "active";
-  await env.DB.prepare("UPDATE jobs SET status=? WHERE id=?").bind(status, params.jobId).run();
+  await env.DB.prepare("UPDATE jobs SET status=? WHERE id=? AND status<>'deleted'").bind(status, params.jobId).run();
 
   await env.DB.prepare(
     `INSERT INTO admin_audit_log

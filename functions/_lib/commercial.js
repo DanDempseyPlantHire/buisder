@@ -61,9 +61,9 @@ const expiredAccounts = `SELECT a.employer_id FROM employer_commercial_accounts 
   WHERE a.plan_code<>'free' AND (? IS NULL OR a.employer_id=?) AND (
     a.status NOT IN ('active','trial') OR
     (a.access_ends_at IS NOT NULL AND COALESCE(datetime(a.access_ends_at),'')<=datetime('now')) OR
-    (a.source='stripe' AND NOT EXISTS (
+    (a.source IN ('stripe','admin_subscription') AND NOT EXISTS (
       SELECT 1 FROM billing_subscriptions b WHERE b.employer_id=a.employer_id
-      AND b.plan_code=a.plan_code AND b.status IN ('active','trialing')
+      AND (a.source='admin_subscription' OR b.plan_code=a.plan_code) AND b.status IN ('active','trialing')
       AND b.current_period_end > unixepoch('now')
     ))
   )`;
@@ -98,7 +98,7 @@ export function stripeAccessState(sub,prior=null){
 async function recheckDueStripe(env,employerId){
   if(!env.STRIPE_SECRET_KEY) return;
   const {results}=await env.DB.prepare(`SELECT b.*, a.plan_code AS account_plan FROM billing_subscriptions b
-    JOIN employer_commercial_accounts a ON a.employer_id=b.employer_id AND a.source='stripe' AND a.plan_code=b.plan_code
+    JOIN employer_commercial_accounts a ON a.employer_id=b.employer_id AND a.source IN ('stripe','admin_subscription') AND (a.source='admin_subscription' OR a.plan_code=b.plan_code)
     WHERE b.status IN ('active','trialing') AND b.employer_id IN (${expiredAccounts}) LIMIT 5`).bind(employerId,employerId).all();
   await Promise.all((results||[]).map(async prior=>{
     const controller=new AbortController(); const timer=setTimeout(()=>controller.abort(),3500);
@@ -127,6 +127,14 @@ export async function refreshExpiredCommercialAccess(env, employerId=null) {
   const due=await env.DB.prepare(`SELECT 1 AS due FROM (${expiredAccounts}) LIMIT 1`).bind(employerId,employerId).first();
   if(!due) return;
   await recheckDueStripe(env,employerId);
+  // When a timed complimentary upgrade ends, fall back to the still-paid plan.
+  const {results: timed}=await env.DB.prepare(`SELECT a.employer_id FROM employer_commercial_accounts a
+    WHERE a.source='admin_subscription' AND a.access_ends_at IS NOT NULL AND datetime(a.access_ends_at)<=datetime('now')
+    AND (? IS NULL OR a.employer_id=?)`).bind(employerId,employerId).all();
+  for(const a of timed||[]){
+    const paid=await validPaidSubscription(env,a.employer_id);
+    if(paid) await applyPlan(env,a.employer_id,paid.plan_code,{source:'stripe',accessEndsAt:stripeEnd(paid.current_period_end),description:'Complimentary upgrade ended; paid subscription restored.'});
+  }
   const args=[employerId,employerId];
   await env.DB.batch([
     env.DB.prepare(`DELETE FROM job_promotions WHERE employer_id IN (${expiredAccounts})`).bind(...args),
@@ -199,6 +207,12 @@ export async function redeemCommercialPromo(env,user,promo) {
   return json({ok:true,type:'promo',planCode:promo.planCode,accessEndsAt:endsAt});
 }
 
+function stripeEnd(seconds){return new Date(seconds*1000).toISOString().replace('T',' ').replace(/\.\d{3}Z$/,'');}
+async function validPaidSubscription(env,employerId){
+  return env.DB.prepare(`SELECT b.*,p.sort_order AS plan_rank FROM billing_subscriptions b JOIN commercial_plans p ON p.code=b.plan_code
+    WHERE b.employer_id=? AND b.status IN ('active','trialing') AND b.current_period_end>unixepoch('now')
+    ORDER BY b.updated_at DESC,b.stripe_subscription_id DESC LIMIT 1`).bind(employerId).first();
+}
 export async function applyPlan(env, employerId, planCode, {
   status = "active",
   durationDays = null,
@@ -208,21 +222,38 @@ export async function applyPlan(env, employerId, planCode, {
   description = null
 } = {}) {
   const plan = await env.DB.prepare(
-    `SELECT code, name, featured_job_limit AS featuredJobLimit
+    `SELECT code, name, sort_order AS planRank, featured_job_limit AS featuredJobLimit
      FROM commercial_plans WHERE code=?`
   ).bind(planCode).first();
   if (!plan) throw new Error("Plan not found");
 
   await ensureCommercialAccount(env, employerId,{refresh:false});
-  const endsAt = accessEndsAt || (durationDays ? dateAfterDays(durationDays) : null);
-
+  let endsAt = accessEndsAt || (durationDays ? dateAfterDays(durationDays) : null);
+  let restorePaid=false;
+  if(source==='admin' || source==='upgrade_request'){
+    const paid=await validPaidSubscription(env,employerId);
+    if(paid){
+      if(planCode===paid.plan_code){source='stripe';status='active';endsAt=stripeEnd(paid.current_period_end);restorePaid=true;}
+      else {
+        if(planCode==='free' || Number(plan.planRank)<=Number(paid.plan_rank)) throw new Error('Select the paid plan to remove the upgrade, or a higher plan. Billing changes must be made in Stripe.');
+        source='admin_subscription';
+      }
+    }else if(planCode!=='free'){
+      const pending=await env.DB.prepare(`SELECT 1 FROM billing_subscriptions WHERE employer_id=? AND status NOT IN ('canceled','incomplete_expired') LIMIT 1`).bind(employerId).first();
+      if(pending) throw new Error('Restore or cancel the unpaid subscription before assigning a paid plan.');
+    }
+  }
+  // Stripe billing records are always refreshed, but a live admin upgrade wins.
+  // The SQL guard also protects against a webhook racing an admin assignment.
+  const update=await env.DB.prepare(`UPDATE employer_commercial_accounts
+    SET plan_code=?,status=?,source=?,started_at=CURRENT_TIMESTAMP,access_ends_at=?,updated_at=CURRENT_TIMESTAMP
+    WHERE employer_id=? AND (?<> 'stripe' OR ?=1 OR NOT (
+      source='admin_subscription' AND status IN ('active','trial') AND (access_ends_at IS NULL OR datetime(access_ends_at)>datetime('now'))
+      AND EXISTS(SELECT 1 FROM billing_subscriptions b WHERE b.employer_id=employer_commercial_accounts.employer_id AND b.status IN ('active','trialing') AND b.current_period_end>unixepoch('now'))
+      AND (SELECT sort_order FROM commercial_plans WHERE code=employer_commercial_accounts.plan_code) > ?
+    ))`).bind(planCode,status,source,endsAt,employerId,source,restorePaid?1:0,plan.planRank).run();
+  if(!update.meta?.changes) return {plan,accessEndsAt:endsAt,preservedUpgrade:true};
   await env.DB.batch([
-    env.DB.prepare(
-      `UPDATE employer_commercial_accounts
-       SET plan_code=?, status=?, source=?, started_at=CURRENT_TIMESTAMP,
-           access_ends_at=?, updated_at=CURRENT_TIMESTAMP
-       WHERE employer_id=?`
-    ).bind(planCode, status, source, endsAt, employerId),
     env.DB.prepare(
       `INSERT INTO commercial_history
        (id, employer_id, event_type, plan_code, description, actor_user_id)
@@ -238,8 +269,8 @@ export async function applyPlan(env, employerId, planCode, {
   if(planCode==='free') await env.DB.prepare("DELETE FROM job_promotions WHERE employer_id=? AND EXISTS (SELECT 1 FROM employer_commercial_accounts WHERE employer_id=? AND plan_code='free')").bind(employerId,employerId).run();
   // Promotions purchased through plan allowances expire with access; on a
   // successful renewal extend only existing promotions on active listings.
-  if(source==='stripe' && planCode!=='free' && endsAt) {
-    await env.DB.prepare(`UPDATE job_promotions SET ends_at=? WHERE employer_id=? AND source='plan' AND job_id IN (SELECT id FROM jobs WHERE status='active')`).bind(endsAt,employerId).run();
+  if((source==='stripe' || source==='admin_subscription') && planCode!=='free') {
+    await env.DB.prepare(`UPDATE job_promotions SET ends_at=? WHERE employer_id=? AND source='plan' AND job_id IN (SELECT id FROM jobs WHERE status='active') AND EXISTS (SELECT 1 FROM employer_commercial_accounts WHERE employer_id=? AND source=? AND plan_code=?)`).bind(endsAt,employerId,employerId,source,planCode).run();
   }
 
   return { plan, accessEndsAt: endsAt };

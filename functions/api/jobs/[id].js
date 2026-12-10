@@ -26,6 +26,7 @@ export async function onRequestPatch(context) {
   const owned = await getOwnedJob(env, params.id, user.id);
   if (owned.error) return owned.error;
 
+  if (owned.job.status === "deleted") return err("This job has been deleted", 409);
   const body = await request.json().catch(() => null);
   if (!body) return err("Invalid request body");
 
@@ -52,7 +53,7 @@ export async function onRequestPatch(context) {
       const slot=await checkJobSlot(env,user.id,{promoted:!!p,excludeJobId:params.id});
       if(!slot.allowed)return err(`Your ${slot.snapshot.account.planName} plan has reached its ${slot.totalCap>=0&&slot.total>=slot.totalCap?'total active job':'promoted job'} limit. Pause another listing or change plan.`,403);
     }
-    await env.DB.prepare("UPDATE jobs SET status=? WHERE id=?")
+    await env.DB.prepare("UPDATE jobs SET status=? WHERE id=? AND status<>'deleted'")
       .bind(nextStatus, params.id).run();
     return json({ ok: true, status: nextStatus });
   }
@@ -70,7 +71,7 @@ export async function onRequestPatch(context) {
     `UPDATE jobs
      SET title=?, location=?, pay=?, hours=?, experience=?, start_date=?, description=?, tags=?,
          employment_type=?, min_age=?, pay_min=?, schedule_tags=?
-     WHERE id=? AND employer_id=?`
+     WHERE id=? AND employer_id=? AND status<>'deleted'`
   ).bind(
     title,
     text(body.location, 160),
@@ -99,6 +100,9 @@ export async function onRequestDelete(context) {
   const owned = await getOwnedJob(env, params.id, user.id);
   if (owned.error) return owned.error;
 
-  await env.DB.prepare("UPDATE jobs SET status='closed' WHERE id=?").bind(params.id).run();
-  return json({ ok: true, status: "closed" });
+  if (owned.job.status === "deleted") return json({ ok: true, status: "deleted" });
+  if (owned.job.status !== "closed") return err("Close this job before deleting it", 409);
+  const result = await env.DB.prepare("UPDATE jobs SET status='deleted' WHERE id=? AND employer_id=? AND status='closed'").bind(params.id,user.id).run();
+  if (!result.meta?.changes) return err("The job status changed. Refresh and try again",409);
+  return json({ ok: true, status: "deleted" });
 }

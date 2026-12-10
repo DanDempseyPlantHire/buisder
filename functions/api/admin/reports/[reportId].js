@@ -51,7 +51,7 @@ export async function onRequestPost(context) {
     if (!report.job_id) return err("This report has no job target");
 
     await env.DB.prepare(
-      "UPDATE jobs SET status='closed' WHERE id=?"
+      "UPDATE jobs SET status='closed' WHERE id=? AND status<>'deleted'"
     ).bind(report.job_id).run();
 
     status = "resolved";
