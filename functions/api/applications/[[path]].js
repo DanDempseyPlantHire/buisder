@@ -1,3 +1,4 @@
+import { refreshExpiredCommercialAccess } from "../../_lib/commercial.js";
 // Deas Jobs v25.2 compact Functions: original endpoint handlers, grouped by route.
 // Individual handlers and their authentication/validation logic are preserved.
 // Do not restore the old route files when deploying this compact module.
@@ -737,6 +738,7 @@ const _handler7 = (() => {
     const jobId = body && body.jobId;
     if (!jobId) return err("jobId is required");
 
+    await refreshExpiredCommercialAccess(env);
     const job = await env.DB.prepare(
       "SELECT id, employer_id, title, company FROM jobs WHERE id = ? AND status = 'active'"
     ).bind(jobId).first();

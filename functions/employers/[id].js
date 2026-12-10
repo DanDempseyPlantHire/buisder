@@ -1,7 +1,10 @@
 import { escapeHtml, employerPath, jobCard, layout, pageResponse, siteOrigin } from "../_lib/public-seo.js";
 
+import { refreshExpiredCommercialAccess } from "../_lib/commercial.js";
+
 export async function onRequestGet(context) {
   const origin=siteOrigin(context), id=String(context.params.id||"");
+  await refreshExpiredCommercialAccess(context.env,id);
   const employer=await context.env.DB.prepare(`SELECT ep.user_id,ep.company_name,ep.location,ep.description,ep.website,ep.logo_key,
     CASE WHEN ca.plan_code IN ('gold','platinum','diamond','ultra') AND (ca.access_ends_at IS NULL OR datetime(ca.access_ends_at)>datetime('now')) THEN ep.enhanced_tagline ELSE '' END AS enhanced_tagline,
     CASE WHEN ca.plan_code IN ('gold','platinum','diamond','ultra') AND (ca.access_ends_at IS NULL OR datetime(ca.access_ends_at)>datetime('now')) THEN ep.enhanced_benefits ELSE '' END AS enhanced_benefits

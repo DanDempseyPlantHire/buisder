@@ -1,5 +1,5 @@
 import { json, err, newId, requireUser } from "../../../_lib/db.js";
-import { canFeatureJob } from "../../../_lib/commercial.js";
+import { canFeatureJob, refreshExpiredCommercialAccess } from "../../../_lib/commercial.js";
 
 export async function onRequestPost(context) {
   const { request, env, params } = context;
@@ -10,6 +10,7 @@ export async function onRequestPost(context) {
   const action = String(body?.action || "feature").toLowerCase();
   if (!["feature", "unfeature"].includes(action)) return err("Action must be feature or unfeature");
 
+  await refreshExpiredCommercialAccess(env,user.id);
   const job = await env.DB.prepare(
     "SELECT id, title, status FROM jobs WHERE id=? AND employer_id=?"
   ).bind(params.id, user.id).first();

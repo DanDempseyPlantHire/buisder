@@ -1,7 +1,10 @@
 import { json, err, requireUser } from "../../_lib/db.js";
 import { checkJobSlot } from "../../_lib/commercial.js";
 
+import { refreshExpiredCommercialAccess } from "../../_lib/commercial.js";
+
 async function getOwnedJob(env, jobId, employerId) {
+  await refreshExpiredCommercialAccess(env,employerId);
   const job = await env.DB.prepare(
     "SELECT * FROM jobs WHERE id=?"
   ).bind(jobId).first();

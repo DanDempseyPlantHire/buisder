@@ -3,6 +3,8 @@ import { recordAnalyticsEvent } from "../../_lib/analytics.js";
 import { sendRecruitmentEmail } from "../../_lib/email-notifications.js";
 import { assessApplicationRisk } from "../../_lib/risk.js";
 
+import { refreshExpiredCommercialAccess } from "../../_lib/commercial.js";
+
 export async function onRequestPost(context) {
   const { request, env } = context;
   const { user, error } = await requireUser(context, "jobseeker");
@@ -12,6 +14,7 @@ export async function onRequestPost(context) {
   const jobId = body && body.jobId;
   if (!jobId) return err("jobId is required");
 
+  await refreshExpiredCommercialAccess(env);
   const job = await env.DB.prepare(
     "SELECT id, employer_id, title, company FROM jobs WHERE id = ? AND status = 'active'"
   ).bind(jobId).first();

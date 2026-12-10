@@ -1,5 +1,5 @@
 import { err, json, requireUser, requireAdmin, newId } from '../../_lib/db.js';
-import { applyPlan, ensureCommercialAccount } from '../../_lib/commercial.js';
+import { applyPlan, ensureCommercialAccount, refreshExpiredCommercialAccess, stripeAccessState } from '../../_lib/commercial.js';
 import {activateUrgentBoost} from '../../_lib/urgent-boost.js';
 
 // Stripe REST directly from Cloudflare Workers. No SDK and no card details on our servers.
@@ -61,6 +61,13 @@ async function currentSubscription(env, employerId){
 }
 async function status(context){
   const {user,error}=await requireUser(context,'employer');if(error)return error;
+  if(context.env.STRIPE_SECRET_KEY){
+    try{
+      const existing=await currentSubscription(context.env,user.id);
+      if(existing?.id) await syncSubscription(context.env,await readSubscription(context.env,existing.id));
+    }catch(e){console.warn('Stripe status refresh failed',String(e?.stripeCode||e?.name||'error'));}
+  }
+  await refreshExpiredCommercialAccess(context.env,user.id);
   const [cfg,sub,customer]=await Promise.all([
     settings(context.env),currentSubscription(context.env,user.id),
     context.env.DB.prepare('SELECT stripe_customer_id AS id FROM billing_customers WHERE employer_id=?').bind(user.id).first()
@@ -102,7 +109,7 @@ async function checkout(context){
     await ensureCommercialAccount(context.env,user.id);
     stage='existing_subscription';
     const active=await context.env.DB.prepare(`SELECT stripe_subscription_id FROM billing_subscriptions
-      WHERE employer_id=? AND status IN ('active','trialing','past_due','unpaid') LIMIT 1`).bind(user.id).first();
+      WHERE employer_id=? AND status IN ('active','trialing','past_due','unpaid','incomplete','paused','unverified') LIMIT 1`).bind(user.id).first();
     if(active)return err('You already have a Stripe subscription. Use Manage billing before purchasing another plan.',409);
     stage='billing_customer';
     const existing=await context.env.DB.prepare('SELECT stripe_customer_id AS id FROM billing_customers WHERE employer_id=?').bind(user.id).first();
@@ -180,7 +187,7 @@ async function reconcile(context){
     if(matching.length===0)return err('No active subscription found yet. Check the Stripe test subscription and webhook deliveries; do not purchase again.',404);
     // Never choose between multiple paid subscriptions silently: duplicate billing risk.
     if(matching.length>1)return err('Multiple active Stripe subscriptions exist. Review duplicate subscriptions in Stripe before restoring access.',409);
-    const sub=matching[0];
+    const sub=await readSubscription(env,matching[0].id);
     const customerId=typeof sub.customer==='string'?sub.customer:sub.customer.id;
     // Refuse to map an existing Stripe customer to a different employer.
     const mapped=await env.DB.prepare('SELECT employer_id AS employerId FROM billing_customers WHERE stripe_customer_id=?').bind(customerId).first();
@@ -227,33 +234,51 @@ async function verifyEvent(raw,header,secret){
   const digest=bytesToHex(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(`${timestamp}.${raw}`)));
   return sigs.some(s=>equalsHex(s,digest));
 }
+function subscriptionIdFromInvoice(invoice){
+  const sub=invoice.subscription || invoice.parent?.subscription_details?.subscription;
+  return typeof sub==='string'?sub:sub?.id;
+}
+async function readSubscription(env,id){
+  return stripe(env,`/subscriptions/${encodeURIComponent(id)}?expand%5B%5D=latest_invoice`);
+}
 async function syncSubscription(env,sub){
   const customerId=typeof sub.customer==='string'?sub.customer:sub.customer?.id;
   if(!customerId)return;
   let owner=await env.DB.prepare('SELECT employer_id AS employerId FROM billing_customers WHERE stripe_customer_id=?').bind(customerId).first();
   const id=sub.metadata?.employer_id;
+  if(owner && id && owner.employerId!==id) throw new Error('Stripe subscription owner mismatch');
   if(!owner && id){
     const exists=await env.DB.prepare("SELECT id FROM users WHERE id=? AND role='employer'").bind(id).first();
-    if(exists){await env.DB.prepare('INSERT OR IGNORE INTO billing_customers (employer_id,stripe_customer_id) VALUES (?,?)').bind(id,customerId).run();owner={employerId:id};}
+    if(exists){
+      await env.DB.prepare('INSERT OR IGNORE INTO billing_customers (employer_id,stripe_customer_id) VALUES (?,?)').bind(id,customerId).run();
+      owner=await env.DB.prepare('SELECT employer_id AS employerId FROM billing_customers WHERE stripe_customer_id=?').bind(customerId).first();
+      if(owner?.employerId!==id) throw new Error('Stripe customer mapping conflict');
+    }
   }
   if(!owner)return;
   const code=sub.metadata?.plan_code;
   const plan=code && await env.DB.prepare('SELECT code FROM commercial_plans WHERE code=?').bind(code).first();
   if(!plan)return;
-  const periodEnd=Number.isSafeInteger(sub.current_period_end)?sub.current_period_end:null;
+  const prior=await env.DB.prepare('SELECT status,current_period_end FROM billing_subscriptions WHERE stripe_subscription_id=?').bind(sub.id).first();
+  if(sub.status==='active' && typeof sub.latest_invoice==='string')sub={...sub,latest_invoice:await stripe(env,`/invoices/${encodeURIComponent(sub.latest_invoice)}`)};
+  const {status,periodEnd}=stripeAccessState(sub,prior);
   await env.DB.prepare(`INSERT INTO billing_subscriptions
    (stripe_subscription_id,employer_id,stripe_customer_id,plan_code,status,current_period_end,cancel_at_period_end)
    VALUES (?,?,?,?,?,?,?)
    ON CONFLICT(stripe_subscription_id) DO UPDATE SET status=excluded.status,
    plan_code=excluded.plan_code,current_period_end=excluded.current_period_end,
    cancel_at_period_end=excluded.cancel_at_period_end,updated_at=CURRENT_TIMESTAMP`)
-   .bind(sub.id,owner.employerId,customerId,code,sub.status,periodEnd,sub.cancel_at_period_end?1:0).run();
-  if(allowedStatuses.has(sub.status)){
-    await applyPlan(env,owner.employerId,code,{source:'stripe',status:'active',description:`Stripe subscription ${sub.id}: ${sub.status}`});
+   .bind(sub.id,owner.employerId,customerId,code,status,periodEnd,sub.cancel_at_period_end?1:0).run();
+  if(allowedStatuses.has(status)){
+    const endsAt=new Date(periodEnd*1000).toISOString().replace('T',' ').replace(/\.\d{3}Z$/,'');
+    const current=await env.DB.prepare(`SELECT plan_code AS planCode,source,access_ends_at AS endsAt FROM employer_commercial_accounts WHERE employer_id=?`).bind(owner.employerId).first();
+    if(current?.source!=='stripe'||current.planCode!==code||current.endsAt!==endsAt){
+      await applyPlan(env,owner.employerId,code,{source:'stripe',status:'active',accessEndsAt:endsAt,description:`Stripe subscription ${sub.id}: ${status}`});
+    }
   } else {
-    const otherActive=await env.DB.prepare(`SELECT stripe_subscription_id FROM billing_subscriptions WHERE employer_id=? AND stripe_subscription_id<>? AND status IN ('active','trialing') LIMIT 1`).bind(owner.employerId,sub.id).first();
-    const active=await env.DB.prepare(`SELECT plan_code FROM employer_commercial_accounts WHERE employer_id=? AND source='stripe'`).bind(owner.employerId).first();
-    if(active && !otherActive){await applyPlan(env,owner.employerId,'free',{source:'stripe',status:'active',description:`Stripe subscription ${sub.id}: ${sub.status}`});}
+    // Revoke only the subscription entitlement, never unrelated manual/promo access.
+    // A different valid subscription may still cover the same plan.
+    await refreshExpiredCommercialAccess(env,owner.employerId);
   }
 }
 async function webhook(context){
@@ -264,7 +289,7 @@ async function webhook(context){
   if(!(await verifyEvent(raw,request.headers.get('stripe-signature')||'',env.STRIPE_WEBHOOK_SECRET)))return err('Invalid Stripe signature',400);
   let event;try{event=JSON.parse(raw);}catch{return err('Malformed event',400);}
   if(typeof event?.id!=='string'||!/^evt_[\w]+$/.test(event.id))return err('Invalid event',400);
-  const supported=['checkout.session.completed','customer.subscription.created','customer.subscription.updated','customer.subscription.deleted'];
+  const supported=['checkout.session.completed','customer.subscription.created','customer.subscription.updated','customer.subscription.deleted','customer.subscription.paused','customer.subscription.resumed','invoice.payment_failed','invoice.paid','invoice.payment_action_required','invoice.marked_uncollectible'];
   if(!supported.includes(event.type))return respond({received:true});
   await env.DB.prepare(`INSERT OR IGNORE INTO billing_webhook_events (stripe_event_id,event_type) VALUES (?,?)`).bind(event.id,event.type).run();
   const processed=await env.DB.prepare('SELECT processed FROM billing_webhook_events WHERE stripe_event_id=?').bind(event.id).first();
@@ -286,14 +311,17 @@ async function webhook(context){
         await env.DB.prepare('INSERT OR IGNORE INTO billing_customers (employer_id,stripe_customer_id) VALUES (?,?)').bind(employerId,customerId).run();
       }
       if(obj.subscription){
-        const sub=await stripe(env,`/subscriptions/${encodeURIComponent(obj.subscription)}`);
+        const sub=await readSubscription(env,typeof obj.subscription==='string'?obj.subscription:obj.subscription.id);
         await syncSubscription(env,sub);
       }
     } else {
       // Read current Stripe state to reduce out-of-order event downgrade risks.
       const object=event.data.object;
-      const sub=event.type==='customer.subscription.deleted'?object:await stripe(env,`/subscriptions/${encodeURIComponent(object.id)}`);
-      await syncSubscription(env,sub);
+      const subId=event.type.startsWith('invoice.')?subscriptionIdFromInvoice(object):object.id;
+      if(subId){
+        const sub=event.type==='customer.subscription.deleted'?object:await readSubscription(env,subId);
+        await syncSubscription(env,sub);
+      }
     }
     await env.DB.prepare('UPDATE billing_webhook_events SET processed=1 WHERE stripe_event_id=?').bind(event.id).run();
     return respond({received:true});

@@ -1,3 +1,5 @@
+import { refreshExpiredCommercialAccess } from "./commercial.js";
+
 export function escapeHtml(value) {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
@@ -83,7 +85,7 @@ export function pageResponse(html, status = 200, extraHeaders = {}) {
     status,
     headers: {
       "Content-Type": "text/html; charset=utf-8",
-      "Cache-Control": status === 200 ? "public, max-age=300, s-maxage=900" : "public, max-age=60",
+      "Cache-Control": "no-cache, must-revalidate",
       ...extraHeaders
     }
   });
@@ -122,6 +124,7 @@ export function layout({ title, description, canonical, body, jsonLd = null, noi
 }
 
 export async function listPublicJobs(env, { limit = 100 } = {}) {
+  await refreshExpiredCommercialAccess(env);
   const result = await env.DB.prepare(
     `SELECT j.*, ep.company_name, ep.description AS company_description, ep.website, ep.location AS company_location,
             ep.logo_key, ep.verification_status,
@@ -143,6 +146,7 @@ export async function listPublicJobs(env, { limit = 100 } = {}) {
 }
 
 export async function getPublicJob(env, id) {
+  await refreshExpiredCommercialAccess(env);
   return env.DB.prepare(
     `SELECT j.*, ep.company_name, ep.description AS company_description, ep.website, ep.location AS company_location,
             ep.logo_key, ep.verification_status,

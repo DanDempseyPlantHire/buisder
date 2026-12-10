@@ -1,4 +1,4 @@
-import { newId } from "./db.js";
+import { newId, err, json } from "./db.js";
 
 function cleanCode(value) {
   return String(value || "").trim().toUpperCase();
@@ -13,7 +13,7 @@ function dateAfterDays(days) {
     .replace(/\.\d{3}Z$/, "");
 }
 
-export async function ensureCommercialAccount(env, employerId) {
+export async function ensureCommercialAccount(env, employerId, {refresh=true} = {}) {
   await env.DB.prepare(
     `INSERT OR IGNORE INTO employer_commercial_accounts
      (employer_id, plan_code, status, source)
@@ -52,44 +52,157 @@ export async function ensureCommercialAccount(env, employerId) {
     }
   }
 
-  await refreshCommercialAccess(env, employerId);
+  if(refresh) await refreshCommercialAccess(env, employerId);
+}
+
+// A Stripe entitlement requires a current, paid/valid billing period. Older rows with
+// no known end date must be verified via Restore subscription or a Stripe webhook.
+const expiredAccounts = `SELECT a.employer_id FROM employer_commercial_accounts a
+  WHERE a.plan_code<>'free' AND (? IS NULL OR a.employer_id=?) AND (
+    a.status NOT IN ('active','trial') OR
+    (a.access_ends_at IS NOT NULL AND COALESCE(datetime(a.access_ends_at),'')<=datetime('now')) OR
+    (a.source='stripe' AND NOT EXISTS (
+      SELECT 1 FROM billing_subscriptions b WHERE b.employer_id=a.employer_id
+      AND b.plan_code=a.plan_code AND b.status IN ('active','trialing')
+      AND b.current_period_end > unixepoch('now')
+    ))
+  )`;
+
+// Supports both older Stripe subscription-level billing periods and current
+// item-level periods. A failed invoice revokes access immediately. A pending
+// first/renewal invoice cannot extend a previously paid period.
+export function stripeAccessState(sub,prior=null){
+  const itemEnds=(sub.items?.data||[]).map(i=>i.current_period_end).filter(Number.isSafeInteger);
+  const dates=[sub.current_period_end,...itemEnds,sub.cancel_at].filter(x=>Number.isSafeInteger(x)&&x>0);
+  if(sub.status==='trialing' && Number.isSafeInteger(sub.trial_end)) dates.push(sub.trial_end);
+  let periodEnd=dates.length?Math.min(...dates):null;
+  let status=sub.status;
+  const invoice=sub.latest_invoice;
+  if(status==='active'){
+    if(sub.pause_collection) status='paused';
+    else if(invoice?.status==='uncollectible' || (invoice?.status==='open' && invoice.attempted && Number(invoice.amount_remaining)>0)) status='past_due';
+    else if(invoice?.status!=='paid'){
+      // Do not extend an existing paid entitlement for a draft/pending invoice.
+      if(prior?.status==='active' && Number(prior.current_period_end)>Math.floor(Date.now()/1000) && periodEnd){
+        periodEnd=Math.min(periodEnd,Number(prior.current_period_end));
+      } else status='unverified';
+    }
+  }
+  if(['active','trialing'].includes(status) && (!periodEnd || periodEnd<=Math.floor(Date.now()/1000))) status='unverified';
+  return {status,periodEnd,valid:['active','trialing'].includes(status)};
+}
+
+// Best-effort recovery of a legacy/missed-renewal record before expiring access.
+// Bound external calls on a request; unverified access is not extended. A later
+// webhook or Restore subscription can recover a valid payment.
+async function recheckDueStripe(env,employerId){
+  if(!env.STRIPE_SECRET_KEY) return;
+  const {results}=await env.DB.prepare(`SELECT b.*, a.plan_code AS account_plan FROM billing_subscriptions b
+    JOIN employer_commercial_accounts a ON a.employer_id=b.employer_id AND a.source='stripe' AND a.plan_code=b.plan_code
+    WHERE b.status IN ('active','trialing') AND b.employer_id IN (${expiredAccounts}) LIMIT 5`).bind(employerId,employerId).all();
+  await Promise.all((results||[]).map(async prior=>{
+    const controller=new AbortController(); const timer=setTimeout(()=>controller.abort(),3500);
+    try{
+      const r=await fetch('https://api.stripe.com/v1/subscriptions/'+encodeURIComponent(prior.stripe_subscription_id)+'?expand%5B%5D=latest_invoice',{headers:{Authorization:'Bearer '+env.STRIPE_SECRET_KEY},signal:controller.signal});
+      if(!r.ok) return;
+      const sub=await r.json();
+      const customer=typeof sub.customer==='string'?sub.customer:sub.customer?.id;
+      if(sub.id!==prior.stripe_subscription_id || customer!==prior.stripe_customer_id || sub.metadata?.employer_id!==prior.employer_id || sub.metadata?.plan_code!==prior.plan_code) return;
+      const result=stripeAccessState(sub,prior);
+      // A newer webhook must not be overwritten by a stale fallback check.
+      const change=await env.DB.prepare(`UPDATE billing_subscriptions SET status=?,current_period_end=?,cancel_at_period_end=?,updated_at=CURRENT_TIMESTAMP
+        WHERE stripe_subscription_id=? AND status=? AND current_period_end IS ? AND updated_at=?`).bind(result.status,result.periodEnd,sub.cancel_at_period_end?1:0,prior.stripe_subscription_id,prior.status,prior.current_period_end,prior.updated_at).run();
+      if(change.meta?.changes && result.valid){
+        const endsAt=new Date(result.periodEnd*1000).toISOString().replace('T',' ').replace(/\.\d{3}Z$/,'');
+        await applyPlan(env,prior.employer_id,prior.plan_code,{source:'stripe',accessEndsAt:endsAt,description:'Stripe billing period verified on access.'});
+      }
+    }catch(e){console.warn('Stripe expiry recheck could not complete',String(e?.name||'error'));}
+    finally{clearTimeout(timer);}
+  }));
+}
+
+// Runs on access (including public listings), not just on employer sign-in.
+// D1 batch is atomic; only due accounts are changed. Keep existing applications.
+export async function refreshExpiredCommercialAccess(env, employerId=null) {
+  const due=await env.DB.prepare(`SELECT 1 AS due FROM (${expiredAccounts}) LIMIT 1`).bind(employerId,employerId).first();
+  if(!due) return;
+  await recheckDueStripe(env,employerId);
+  const args=[employerId,employerId];
+  await env.DB.batch([
+    env.DB.prepare(`DELETE FROM job_promotions WHERE employer_id IN (${expiredAccounts})`).bind(...args),
+    env.DB.prepare(`UPDATE jobs SET status='paused' WHERE id IN (
+      SELECT id FROM (SELECT j.id, ROW_NUMBER() OVER (PARTITION BY j.employer_id ORDER BY
+        CASE WHEN EXISTS (SELECT 1 FROM job_urgent_boosts ub WHERE ub.job_id=j.id AND datetime(ub.ends_at)>datetime('now')) THEN 0 ELSE 1 END,
+        j.created_at ASC,j.id ASC) AS rn FROM jobs j WHERE j.status='active' AND j.employer_id IN (${expiredAccounts}))
+      WHERE rn > (SELECT active_job_limit FROM commercial_plans WHERE code='free')
+        AND (SELECT active_job_limit FROM commercial_plans WHERE code='free')>=0
+    )`).bind(...args),
+    env.DB.prepare(`INSERT INTO commercial_history (id, employer_id,event_type,plan_code,description)
+      SELECT lower(hex(randomblob(16))), employer_id,'plan_expired','free','Access ended; account returned to Free. Excess listings paused.' FROM (${expiredAccounts})`).bind(...args),
+    env.DB.prepare(`UPDATE employer_commercial_accounts SET plan_code='free',status='active',source='expired',
+      access_ends_at=NULL,updated_at=CURRENT_TIMESTAMP WHERE employer_id IN (${expiredAccounts})`).bind(...args)
+  ]);
 }
 
 export async function refreshCommercialAccess(env, employerId) {
-  const account = await env.DB.prepare(
-    `SELECT employer_id AS employerId, plan_code AS planCode, status,
-            access_ends_at AS accessEndsAt
-     FROM employer_commercial_accounts
-     WHERE employer_id=?`
-  ).bind(employerId).first();
+  await refreshExpiredCommercialAccess(env, employerId);
+  return env.DB.prepare(`SELECT employer_id AS employerId,plan_code AS planCode,status,
+    access_ends_at AS accessEndsAt FROM employer_commercial_accounts WHERE employer_id=?`).bind(employerId).first();
+}
 
-  if (!account || account.planCode === "free" || !account.accessEndsAt) return account;
+// Called after an explicit plan change, including payment failure/cancellation.
+async function enforcePlanLimits(env, employerId, planCode) {
+  const plan=await env.DB.prepare('SELECT active_job_limit AS total,featured_job_limit AS promoted FROM commercial_plans WHERE code=?').bind(planCode).first();
+  if(!plan) return;
+  await env.DB.batch([
+    env.DB.prepare(`UPDATE jobs SET status='paused' WHERE id IN (
+      SELECT id FROM (SELECT j.id,ROW_NUMBER() OVER (ORDER BY
+      CASE WHEN EXISTS (SELECT 1 FROM job_urgent_boosts ub WHERE ub.job_id=j.id AND datetime(ub.ends_at)>datetime('now')) THEN 0 ELSE 1 END,
+      j.created_at ASC,j.id ASC) AS rn FROM jobs j WHERE j.employer_id=? AND j.status='active') WHERE rn>? AND ?>=0)
+      AND EXISTS (SELECT 1 FROM employer_commercial_accounts WHERE employer_id=? AND plan_code=?)`).bind(employerId,plan.total,plan.total,employerId,planCode),
+    env.DB.prepare(`DELETE FROM job_promotions WHERE employer_id=? AND (?>=0 AND (job_id NOT IN (SELECT id FROM jobs WHERE employer_id=? AND status='active') OR job_id IN (
+      SELECT job_id FROM (SELECT jp.job_id,ROW_NUMBER() OVER (ORDER BY jp.started_at ASC,jp.job_id ASC) AS rn FROM job_promotions jp JOIN jobs j ON j.id=jp.job_id
+      WHERE jp.employer_id=? AND j.status='active' AND (jp.ends_at IS NULL OR datetime(jp.ends_at)>datetime('now'))) WHERE rn>?)))
+      AND EXISTS (SELECT 1 FROM employer_commercial_accounts WHERE employer_id=? AND plan_code=?)`).bind(employerId,plan.promoted,employerId,employerId,plan.promoted,employerId,planCode)
+  ]);
+}
 
-  const expired = await env.DB.prepare(
-    "SELECT CASE WHEN datetime(?) <= datetime('now') THEN 1 ELSE 0 END AS yes"
-  ).bind(account.accessEndsAt).first();
+function oneCalendarMonth() {
+  const d=new Date(); const day=d.getUTCDate();
+  d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth()+1);
+  const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();
+  d.setUTCDate(Math.min(day,last));
+  return d.toISOString().replace('T',' ').replace(/\.\d{3}Z$/,'');
+}
 
-  if (expired?.yes) {
-    await env.DB.batch([
-      env.DB.prepare(
-        `UPDATE employer_commercial_accounts
-         SET plan_code='free', status='active', source='expired',
-             access_ends_at=NULL, updated_at=CURRENT_TIMESTAMP
-         WHERE employer_id=?`
-      ).bind(employerId),
-      env.DB.prepare("DELETE FROM job_promotions WHERE employer_id=?").bind(employerId),
-      env.DB.prepare(
-        `INSERT INTO commercial_history
-         (id, employer_id, event_type, plan_code, description)
-         VALUES (?, ?, 'plan_expired', 'free', 'Timed plan access ended; account returned to Free.')`
-      ).bind(newId(), employerId)
-    ]);
-  }
+// One atomic, conditional batch: cap, duplicate, existing paid plan and expiry checks
+// cannot race another redemption. A Silver reference code cannot be stacked/reused.
+export async function redeemCommercialPromo(env,user,promo) {
+  if(!user.emailVerified) return err('Verify your email before redeeming a reference code',403);
+  const id=newId();
+  const endsAt=promo.planCode==='silver' && Number(promo.durationDays)===30 ? oneCalendarMonth() : dateAfterDays(promo.durationDays);
+  if(!endsAt) return err('Invalid access duration');
+  const condition=`EXISTS (SELECT 1 FROM commercial_promo_redemptions WHERE id=?)`;
+  const results=await env.DB.batch([
+    env.DB.prepare(`INSERT INTO commercial_promo_redemptions (id,promo_id,employer_id,previous_plan_code,access_ends_at)
+      SELECT ?,p.id,a.employer_id,'free',? FROM commercial_promo_codes p JOIN employer_commercial_accounts a ON a.employer_id=?
+      WHERE p.id=? AND p.active=1 AND (p.expires_at IS NULL OR datetime(p.expires_at)>datetime('now'))
+      AND (p.max_redemptions IS NULL OR p.redemption_count<p.max_redemptions) AND a.plan_code='free'
+      AND NOT EXISTS (SELECT 1 FROM billing_subscriptions b WHERE b.employer_id=a.employer_id AND b.status IN ('active','trialing','past_due','unpaid','incomplete','paused','unverified'))
+      AND NOT EXISTS (SELECT 1 FROM commercial_promo_redemptions r JOIN commercial_promo_codes used ON used.id=r.promo_id
+        WHERE r.employer_id=a.employer_id AND (r.promo_id=p.id OR (p.plan_code='silver' AND used.plan_code='silver')))`).bind(id,endsAt,user.id,promo.id),
+    env.DB.prepare(`UPDATE commercial_promo_codes SET redemption_count=redemption_count+1 WHERE id=? AND ${condition}`).bind(promo.id,id),
+    env.DB.prepare(`UPDATE employer_commercial_accounts SET plan_code=?,status='trial',source='promo',started_at=CURRENT_TIMESTAMP,access_ends_at=?,updated_at=CURRENT_TIMESTAMP WHERE employer_id=? AND ${condition}`).bind(promo.planCode,endsAt,user.id,id),
+    env.DB.prepare(`INSERT INTO commercial_history (id,employer_id,event_type,plan_code,description,actor_user_id) SELECT ?,?,'plan_assigned',?, ?,? WHERE ${condition}`).bind(newId(),user.id,promo.planCode,`Reference code ${promo.code} applied until ${endsAt} UTC.`,user.id,id)
+  ]);
+  if(!results[0]?.meta?.changes) return err('Code unavailable, already used, or your account has an existing plan or subscription.',409);
+  return json({ok:true,type:'promo',planCode:promo.planCode,accessEndsAt:endsAt});
 }
 
 export async function applyPlan(env, employerId, planCode, {
   status = "active",
   durationDays = null,
+  accessEndsAt = null,
   source = "admin",
   actorUserId = null,
   description = null
@@ -100,8 +213,8 @@ export async function applyPlan(env, employerId, planCode, {
   ).bind(planCode).first();
   if (!plan) throw new Error("Plan not found");
 
-  await ensureCommercialAccount(env, employerId);
-  const endsAt = durationDays ? dateAfterDays(durationDays) : null;
+  await ensureCommercialAccount(env, employerId,{refresh:false});
+  const endsAt = accessEndsAt || (durationDays ? dateAfterDays(durationDays) : null);
 
   await env.DB.batch([
     env.DB.prepare(
@@ -121,9 +234,12 @@ export async function applyPlan(env, employerId, planCode, {
     )
   ]);
 
-  if (Number(plan.featuredJobLimit || 0) <= 0) {
-    await env.DB.prepare("DELETE FROM job_promotions WHERE employer_id=?")
-      .bind(employerId).run();
+  await enforcePlanLimits(env, employerId, planCode);
+  if(planCode==='free') await env.DB.prepare("DELETE FROM job_promotions WHERE employer_id=? AND EXISTS (SELECT 1 FROM employer_commercial_accounts WHERE employer_id=? AND plan_code='free')").bind(employerId,employerId).run();
+  // Promotions purchased through plan allowances expire with access; on a
+  // successful renewal extend only existing promotions on active listings.
+  if(source==='stripe' && planCode!=='free' && endsAt) {
+    await env.DB.prepare(`UPDATE job_promotions SET ends_at=? WHERE employer_id=? AND source='plan' AND job_id IN (SELECT id FROM jobs WHERE status='active')`).bind(endsAt,employerId).run();
   }
 
   return { plan, accessEndsAt: endsAt };
@@ -246,7 +362,7 @@ export async function canFeatureJob(env, employerId, jobId = null) {
   ).bind(jobId, employerId).first() : null;
 
   return {
-    allowed: Boolean(existing) || limit < 0 || snapshot.usage.featuredJobs < limit,
+    allowed: limit < 0 || (limit > 0 && (Boolean(existing) || snapshot.usage.featuredJobs < limit)),
     existing: Boolean(existing),
     count: snapshot.usage.featuredJobs,
     limit,

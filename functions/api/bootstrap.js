@@ -1,5 +1,5 @@
 import { json, getUser, createNotification } from "../_lib/db.js";
-import { getCommercialSnapshot } from "../_lib/commercial.js";
+import { getCommercialSnapshot, refreshExpiredCommercialAccess } from "../_lib/commercial.js";
 import { TERMS_VERSION, PRIVACY_VERSION } from "../_lib/policy.js";
 import { maybeSendDueInterviewReminderEmails } from "../_lib/email-notifications.js";
 import { scoreJobForProfile } from "../_lib/matching.js";
@@ -165,6 +165,8 @@ async function loadDashboard(context, progress) {
   const { env, request } = context;
   const user = await getUser(context);
   if (!user) return json({ user: null });
+  progress.stage = "COMMERCIAL-EXPIRY";
+  await refreshExpiredCommercialAccess(env, user.role === "employer" && !user.isAdmin ? user.id : null);
 
   // Best-effort pilot reminder sweep. At most once every 15 minutes and
   // never allowed to break bootstrap if email delivery has a problem.

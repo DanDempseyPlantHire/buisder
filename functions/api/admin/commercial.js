@@ -1,9 +1,12 @@
 import { json, requireAdmin } from "../../_lib/db.js";
 
+import { refreshExpiredCommercialAccess } from "../../_lib/commercial.js";
+
 export async function onRequestGet(context) {
   const { env } = context;
   const { error } = await requireAdmin(context);
   if (error) return error;
+  await refreshExpiredCommercialAccess(env);
 
   const { results: plans } = await env.DB.prepare(
     `SELECT code, name, description, price_mode AS priceMode,

@@ -23,9 +23,9 @@ export function scoreJobForProfile(job,profile={}){
   let score=0,weight=0; const reasons=[];
   weight+=20;
   const need=arr(job.schedule_tags), have=arr(profile.availability);
-  if(!need.length){score+=14;reasons.push('Flexible availability');}
+  if(!need.length||have.includes('any')){score+=20;reasons.push('Flexible availability');}
   else if(overlaps(need,have)){score+=20;reasons.push('Availability match');}
-  else if(!have.length){score+=9;reasons.push('Availability not set');}
+  else if(!have.length){score+=20;reasons.push('Availability not set');}
 
   weight+=25;
   const d=distanceKm(profile.latitude,profile.longitude,job.latitude,job.longitude), max=Number(profile.max_distance_km||25);
@@ -39,16 +39,16 @@ export function scoreJobForProfile(job,profile={}){
 
   weight+=20;
   const minPay=Number(profile.min_pay||0), pay=Number(job.pay_min||0);
-  if(!minPay){score+=14;} else if(pay&&pay>=minPay){score+=20;reasons.push('Meets pay preference');} else if(!pay){score+=9;}
+  if(!minPay){score+=20;} else if(pay&&pay>=minPay){score+=20;reasons.push('Meets pay preference');} else if(!pay){score+=9;}
 
   weight+=15;
   const pref=String(profile.preferred_employment_type||'Any').toLowerCase();
   const type=String(job.employment_type||'').toLowerCase();
-  if(pref==='any'){score+=10;} else if(type===pref){score+=15;reasons.push('Preferred work type');}
+  if(pref==='any'){score+=15;} else if(type===pref){score+=15;reasons.push('Preferred work type');}
 
   weight+=10;
   const interests=arr(profile.interests), tags=arr(job.tags);
-  if(!interests.length){score+=6;} else if(overlaps(interests,tags)){score+=10;reasons.push('Interest match');}
+  if(!interests.length||interests.includes('any')){score+=10;} else if(overlaps(interests,tags)){score+=10;reasons.push('Interest match');}
 
   return {score:Math.max(0,Math.min(100,Math.round(score/weight*100))),reasons:reasons.slice(0,4),distanceKm:d,eligible:true,version:'v25.37-youth-access'};
 }

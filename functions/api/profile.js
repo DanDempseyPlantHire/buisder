@@ -1,4 +1,5 @@
 import { json, err, requireUser } from "../_lib/db.js";
+import { refreshExpiredCommercialAccess } from "../_lib/commercial.js";
 import { recordAnalyticsEvent } from "../_lib/analytics.js";
 
 export async function onRequestPut(context) {
@@ -64,6 +65,7 @@ export async function onRequestPut(context) {
       registrationNumber
     } = body;
 
+    await refreshExpiredCommercialAccess(env,user.id);
     const plan = await env.DB.prepare(`SELECT plan_code AS code, access_ends_at AS endsAt FROM employer_commercial_accounts WHERE employer_id=?`).bind(user.id).first();
     const enhanced = ['gold','platinum','diamond','ultra'].includes(plan?.code) && (!plan.endsAt || Date.parse(plan.endsAt.replace(' ','T')+'Z')>Date.now());
     const tagline = String(body.enhancedTagline||'').trim().slice(0,110);

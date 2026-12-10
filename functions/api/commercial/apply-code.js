@@ -1,6 +1,6 @@
 import { json, err, newId, requireUser, createNotification } from "../../_lib/db.js";
 import {
-  ensureCommercialAccount, applyPlan, normalizeCommercialCode, accessEndFromDays
+  ensureCommercialAccount, applyPlan, normalizeCommercialCode, accessEndFromDays, redeemCommercialPromo
 } from "../../_lib/commercial.js";
 
 export async function onRequestPost(context) {
@@ -21,52 +21,7 @@ export async function onRequestPost(context) {
      WHERE code=?`
   ).bind(code).first();
 
-  if (promo) {
-    if (!promo.active) return err("This promo code is no longer active");
-    if (promo.expiresAt) {
-      const expired = await env.DB.prepare(
-        "SELECT CASE WHEN datetime(?) <= datetime('now') THEN 1 ELSE 0 END AS yes"
-      ).bind(promo.expiresAt).first();
-      if (expired?.yes) return err("This promo code has expired");
-    }
-    if (promo.maxRedemptions !== null && promo.maxRedemptions !== undefined &&
-        Number(promo.redemptionCount || 0) >= Number(promo.maxRedemptions)) {
-      return err("This promo code has reached its redemption limit");
-    }
-
-    const used = await env.DB.prepare(
-      "SELECT id FROM commercial_promo_redemptions WHERE promo_id=? AND employer_id=?"
-    ).bind(promo.id, user.id).first();
-    if (used) return err("This promo code has already been used on this account");
-
-    const current = await env.DB.prepare(
-      "SELECT plan_code AS planCode FROM employer_commercial_accounts WHERE employer_id=?"
-    ).bind(user.id).first();
-    const endsAt = accessEndFromDays(promo.durationDays);
-
-    await env.DB.batch([
-      env.DB.prepare(
-        `INSERT INTO commercial_promo_redemptions
-         (id, promo_id, employer_id, previous_plan_code, access_ends_at)
-         VALUES (?, ?, ?, ?, ?)`
-      ).bind(newId(), promo.id, user.id, current?.planCode || "free", endsAt),
-      env.DB.prepare(
-        `UPDATE commercial_promo_codes
-         SET redemption_count=redemption_count+1
-         WHERE id=?`
-      ).bind(promo.id)
-    ]);
-
-    await applyPlan(env, user.id, promo.planCode, {
-      status: "trial",
-      durationDays: promo.durationDays,
-      source: "promo",
-      actorUserId: user.id,
-      description: `Promo code ${promo.code} applied for ${promo.durationDays} days.`
-    });
-
-    return json({ ok: true, type: "promo", planCode: promo.planCode });
-  }
+  if (promo) return redeemCommercialPromo(env,user,promo);
 
   const referral = await env.DB.prepare(
     `SELECT employer_id AS referrerEmployerId, code

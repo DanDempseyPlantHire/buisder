@@ -1,7 +1,7 @@
 import { json, err, newId } from '../../_lib/db.js';
 import { sha256Hex } from '../../_lib/security.js';
 import { assessJobRisk } from '../../_lib/risk.js';
-import { checkJobSlot } from '../../_lib/commercial.js';
+import { checkJobSlot, refreshExpiredCommercialAccess } from '../../_lib/commercial.js';
 
 async function authenticate(env,request){
   const token=String(request.headers.get('Authorization')||'').replace(/^Bearer\s+/i,'').trim();
@@ -18,6 +18,7 @@ function val(v,n=1000){return String(v??'').trim().slice(0,n);}
 export async function onRequestPost({request,env}){
   const auth=await authenticate(env,request); if(!auth)return err('Invalid integration token',401);
   if(auth.verificationStatus!=='verified')return err('Employer must be verified before using job imports',403);
+  await refreshExpiredCommercialAccess(env,auth.employerId);
   const body=await request.json().catch(()=>null), items=Array.isArray(body?.jobs)?body.jobs:[];
   if(!items.length)return err('jobs array is required'); if(items.length>50)return err('Maximum 50 jobs per request');
   const profile=await env.DB.prepare('SELECT company_name FROM employer_profiles WHERE user_id=?').bind(auth.employerId).first();

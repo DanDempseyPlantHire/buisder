@@ -2641,6 +2641,7 @@ async function setTab(tab){
     state.jobsCreateOpen = false;
   }
   state.tab = tab;
+  if(state.mode === "employer" && tab === "billing") state.billing = null;
   // Reset inherited scroll positions before switching employer screens on iOS.
   if(state.mode === "employer"){
     const main = document.getElementById("content");
@@ -2649,6 +2650,9 @@ async function setTab(tab){
     window.scrollTo(0, 0);
   }
   render();
+  if(state.mode === "employer" && ["home","post","profile"].includes(tab)) {
+    try{ await loadBootstrap(); render(); }catch(e){}
+  }
   if(state.mode === "jobseeker" && ["feed","work-experience"].includes(tab)) {
     try{ await loadBootstrap(); render(); }catch(e){}
   }
@@ -3187,52 +3191,26 @@ function ageEligible(job){
 }
 
 function scoreJob(job){
-  if(job?.match?.score !== null && job?.match?.score !== undefined) return Number(job.match.score);
+  const f = state.feedFilters || {};
   let score = 0;
-  let weight = 0;
-
-  // Category / interests: 25
-  const interests = normalizeList(state.profile.interests);
-  const category = categoryFor(job).toLowerCase();
-  weight += 25;
-  if(!interests.length) score += 12;
-  else if(interests.some(x => category.includes(x) || x.includes(category))) score += 25;
-
-  // Availability: 20
-  weight += 20;
+  // Preferences reflect the actual job filters, not employer-side candidate selection.
+  const anyCategory = !f.category || f.category === "Any";
+  if(anyCategory || categoryFor(job) === f.category) score += 25;
   const overlap = scheduleOverlap(job);
-  if(overlap === true) score += 20;
+  if(f.availability !== "Match profile" || overlap === true) score += 20;
   else if(overlap === null) score += 10;
-
-  // Distance / location: 20
-  weight += 20;
-  const distance = jobDistance(job);
-  const maxDistance = Number(state.feedFilters.maxDistance || state.profile.max_distance_km || 25);
-  if(distance !== null){
-    if(distance <= Math.max(5,maxDistance*.25)) score += 20;
-    else if(distance <= Math.max(10,maxDistance*.6)) score += 16;
-    else if(distance <= maxDistance) score += 10;
-  } else {
-    const pl = String(state.profile.location || "").toLowerCase();
-    const jl = String(job.location || "").toLowerCase();
-    if(pl && jl && (pl.includes(jl) || jl.includes(pl))) score += 16;
-    else score += 8;
-  }
-
-  // Pay: 15
-  weight += 15;
-  const pay = parsePay(job);
-  const minPay = Number(state.feedFilters.minPay || state.profile.min_pay || 0);
-  if(!minPay) score += pay ? 12 : 8;
-  else if(pay >= minPay) score += 15;
-
-  // Employment type: 10
-  weight += 10;
-  const preferredType = state.profile.preferred_employment_type || "Any";
-  if(preferredType === "Any") score += 7;
-  else if(job.employment_type === preferredType) score += 10;
-
-  return Math.max(0, Math.min(100, Math.round(score / weight * 100)));
+  const max = Number(f.maxDistance || 0), distance = jobDistance(job);
+  if(!max) score += 20;
+  else if(distance === null) score += 8;
+  else if(distance <= Math.max(5,max*.25)) score += 20;
+  else if(distance <= Math.max(10,max*.6)) score += 16;
+  else if(distance <= max) score += 10;
+  const workExperience = state.tab === "work-experience";
+  const minPay = workExperience ? 0 : Number(f.minPay || 0), pay = parsePay(job);
+  if(!minPay || pay >= minPay) score += 15;
+  else if(!pay) score += 8;
+  if(workExperience || !f.employmentType || f.employmentType === "Any" || (job.employment_type || "Part-time") === f.employmentType) score += 10;
+  return Math.max(0, Math.min(100, Math.round(score / 90 * 100)));
 }
 
 function isWorkExperience(job){
@@ -3442,7 +3420,7 @@ function renderSwipeCard(job, remaining){
             ${job.is_featured ? `<span class="commercial-badge featured">Promoted</span>` : ""}
             <span class="swipe-industry" data-no-translate>${safeText(industry)}</span>
           </div>
-          <div class="match-score">Preference score: ${job._matchScore || scoreJob(job)}%</div>
+          <div class="match-score">Preference score: ${job._matchScore ?? scoreJob(job)}%</div>
         </div>
         <div class="swipe-employer">
           ${job.employer_logo ? `<img class="swipe-employer-logo" src="${safeText(job.employer_logo)}" alt="${safeText(job.company || 'Employer')} logo" loading="lazy">` : ''}
@@ -3493,7 +3471,7 @@ function showJob(id){
     </div>
     <p>${safeText(j.description || "No further description was added for this role.")}</p>
     ${j.employer_tagline || j.employer_benefits ? `<div class="enhanced-employer"><strong>About ${safeText(j.company||'the employer')}</strong>${j.employer_tagline?`<p>${safeText(j.employer_tagline)}</p>`:''}${j.employer_benefits?`<p><b>Workplace benefits:</b> ${safeText(j.employer_benefits)}</p>`:''}</div>`:''}
-    ${(j.match?.reasons||[]).length ? `<p class="small"><strong>Why you’re seeing this:</strong> ${(j.match.reasons||[]).map(r=>safeText(r)).join(" · ")}</p>` : ""}
+    <p class="small"><strong>Why you’re seeing this:</strong> Your current job filters.</p>
     <p class="small"><strong>Start:</strong> ${safeText(j.start_date || "To be agreed")}</p>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px">
       <button class="btn btn-bad" onclick="skipCurrent();closeModal()">Skip</button>
@@ -4930,7 +4908,7 @@ async function restoreStripeSubscription(sessionId=''){
   }
 }
 async function fetchBillingStatus(){
-  try{state.billing=await api('/api/billing/status');}catch(e){state.billing={enabled:false,error:e.message};}
+  try{state.billing=await api('/api/billing/status'); await loadBootstrap();}catch(e){state.billing={enabled:false,error:e.message};}
   render();
 }
 async function fetchAdminBilling(){
@@ -4991,7 +4969,7 @@ async function applyCommercialCode(){
     const result = await api('/api/commercial/apply-code', {method:'POST', body:{code}});
     await loadBootstrap();
     render();
-    toast(result.type==='promo' ? 'Promo applied' : 'Referral recorded');
+    toast(result.type==='promo' ? 'Free access activated' : 'Referral recorded');
   }catch(e){ toast(e.message); }
 }
 
@@ -5052,7 +5030,7 @@ function renderCommercialPlan(){
           <div>
             <span class="commercial-badge">${a.status==='trial'?'Trial':cap(a.status||'active')}</span>
             <h2 style="margin:8px 0 2px">${safeText(a.planName || cap(a.planCode || 'free'))}${a.planCode==='ultra' ? ' <span class="commercial-badge best-value">Best Value</span>' : ''}</h2>
-            <div class="plan-price">${commercialPrice(a)}</div>
+            <div class="plan-price">${a.source==='promo' ? '€0 · Free access' : commercialPrice(a)}</div>
             
           </div>
           <div class="small" style="text-align:right">${commercialEndLabel(a.accessEndsAt)}</div>
@@ -5060,7 +5038,9 @@ function renderCommercialPlan(){
         <div style="margin-top:14px"><strong>${u.activeJobs || 0} / ${a.activeJobLimit < 0 ? 'Unlimited' : a.activeJobLimit} active jobs (including promoted)</strong><div class="usage-meter"><span style="width:${planUsagePercent(u.activeJobs,a.activeJobLimit)}%"></span></div></div>
         <div style="margin-top:12px"><strong>${u.featuredJobs || 0} / ${a.featuredJobLimit < 0 ? 'Unlimited' : a.featuredJobLimit} promoted jobs (within total)</strong><div class="usage-meter"><span style="width:${planUsagePercent(u.featuredJobs,a.featuredJobLimit)}%"></span></div></div>
       </div>
+      ${a.source==='expired' ? `<div class="notice">Your previous plan has ended. You are on Free. Extra listings have been paused, not deleted. Existing applications are retained.</div>` : ''}
       ${pending ? `<div class="notice"><strong>Access request pending:</strong> ${pending.requestedPlanName}. Deas Jobs admin will review it.</div>` : ''}
+      ${a.planCode==='free' ? `<div class="form-card"><h2>Have a reference code?</h2><p class="small">Enter your code for free plan access. No card required; access ends automatically with no renewal.</p><label for="commercialCode">Reference code</label><input id="commercialCode" maxlength="40" autocomplete="off" autocapitalize="characters" placeholder="Enter code"><button class="btn btn-dark btn-block" onclick="applyCommercialCode()">Redeem code</button></div>` : a.source==='promo' ? `<div class="notice">Your free access ends automatically. No payment will be taken.</div>` : ''}
       <div class="title-row"><h2>Compare plans</h2><span>Per month</span></div>
       <div class="plan-grid plan-choice-list">
         ${(c.plans || []).filter(p=>p.isPublic || p.code===a.planCode).map(plan=>`
@@ -5259,14 +5239,14 @@ function renderAdminCommercial(){
       <div class="title-row"><h2>Employer plans</h2><span>${(c.employers||[]).length}</span></div>
       ${(c.employers||[]).map(e=>`<div class="admin-row"><div style="display:flex;justify-content:space-between;gap:10px"><div><strong>${e.companyName||e.name||e.email}</strong><div class="admin-meta">${e.email}<br>${e.planName||cap(e.planCode||'free')} · ${cap(e.status||'active')}${e.accessEndsAt?` · ends ${formatTimelineDate(e.accessEndsAt)}`:''}<br>${e.activeJobs||0}/${e.activeJobLimit<0?'Unlimited':e.activeJobLimit||0} total jobs · ${e.featuredJobs||0}/${e.featuredJobLimit<0?'Unlimited':e.featuredJobLimit||0} promoted · </div></div><span class="commercial-badge">${e.planName||cap(e.planCode||'free')}</span></div><button class="btn btn-outline btn-block" style="color:var(--ink);border-color:var(--line-light);margin-top:8px" onclick="openEmployerPlanAdmin('${e.id}')">Manage plan</button></div>`).join('')}
 
-      <div class="title-row"><h2>Promo codes</h2><span>${(c.promos||[]).filter(p=>p.active).length} active</span></div>
+      <div class="title-row"><h2>Reference / promo codes</h2><span>${(c.promos||[]).filter(p=>p.active).length} active</span></div>
       <div class="form-card">
-        <div class="two-col"><div><label>Code</label><input id="promoCode" placeholder="PILOT30"></div><div><label>Plan</label><select id="promoPlan">${(c.plans||[]).map(p=>`<option value="${p.code}">${p.name}</option>`).join('')}</select></div></div>
-        <div class="two-col"><div><label>Access days</label><input id="promoDays" type="number" min="1" max="3650" value="30"></div><div><label>Max redemptions</label><input id="promoMax" type="number" min="1" placeholder="Unlimited"></div></div>
+        <div class="two-col"><div><label>Code</label><input id="promoCode" placeholder="SILVERFREE"></div><div><label>Plan</label><select id="promoPlan">${(c.plans||[]).map(p=>`<option value="${p.code}" ${p.code==='silver'?'selected':''}>${p.name}</option>`).join('')}</select></div></div>
+        <div class="two-col"><div><label>Access days (Silver 30 = one calendar month)</label><input id="promoDays" type="number" min="1" max="3650" value="30"></div><div><label>Max redemptions</label><input id="promoMax" type="number" min="1" value="1" placeholder="Unlimited"></div></div>
         <label>Code expiry (optional)</label><input id="promoExpires" type="datetime-local">
-        <button class="btn btn-dark btn-block" onclick="createPromoCode()">Create promo code</button>
+        <button class="btn btn-dark btn-block" onclick="createPromoCode()">Create reference code</button>
       </div>
-      ${(c.promos||[]).map(p=>`<div class="admin-row"><div style="display:flex;justify-content:space-between;gap:10px"><div><strong>${p.code}</strong><div class="admin-meta">${p.planName} · ${p.durationDays} days · ${p.redemptionCount}/${p.maxRedemptions??'∞'} used${p.expiresAt?` · expires ${formatTimelineDate(p.expiresAt)}`:''}</div></div><span class="pill ${p.active?'good':'soft'}">${p.active?'Active':'Inactive'}</span></div><button class="btn btn-outline btn-block" style="color:var(--ink);border-color:var(--line-light);margin-top:8px" onclick="togglePromo('${p.id}',${Boolean(p.active)})">${p.active?'Deactivate':'Activate'}</button></div>`).join('') || `<div class="notice">No promo codes yet.</div>`}
+      ${(c.promos||[]).map(p=>`<div class="admin-row"><div style="display:flex;justify-content:space-between;gap:10px"><div><strong>${safeText(p.code)}</strong><div class="admin-meta">${safeText(p.planName)} · ${p.planCode==='silver' && Number(p.durationDays)===30 ? '1 month' : `${p.durationDays} days`} · ${p.redemptionCount}/${p.maxRedemptions??'∞'} used${p.expiresAt?` · expires ${formatTimelineDate(p.expiresAt)}`:''}</div></div><span class="pill ${p.active?'good':'soft'}">${p.active?'Active':'Inactive'}</span></div><button class="btn btn-outline btn-block" style="color:var(--ink);border-color:var(--line-light);margin-top:8px" onclick="togglePromo('${p.id}',${Boolean(p.active)})">${p.active?'Deactivate':'Activate'}</button></div>`).join('') || `<div class="notice">No promo codes yet.</div>`}
 
     </div>
   `;
@@ -6849,7 +6829,7 @@ function toast(msg){
 // A committed gesture keeps its own job ID; a refresh must never apply to a different card.
 function paintSwipe(card, distance, committed=false){
   const positive = distance >= 0;
-  const intensity = committed ? 0.88 : Math.min(Math.abs(distance)/180, 0.45);
+  const intensity = committed ? 0.24 : Math.min(Math.abs(distance)/600, 0.13);
   card.style.setProperty("--swipe-tint", positive ? "#159653" : "#d42d39");
   card.style.setProperty("--swipe-opacity", String(intensity));
   const like = card.querySelector("#likeBadge"), nope = card.querySelector("#nopeBadge");

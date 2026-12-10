@@ -44,7 +44,7 @@ export async function onRequestPost(context) {
 
   if(promoted){
     try{
-      await env.DB.prepare(`INSERT INTO job_promotions (job_id,employer_id,source) VALUES (?,?,'plan')`).bind(id,user.id).run();
+      await env.DB.prepare(`INSERT INTO job_promotions (job_id,employer_id,source,ends_at) VALUES (?,?,'plan',?)`).bind(id,user.id,slot.snapshot.account.accessEndsAt||null).run();
     }catch(e){
       await env.DB.prepare('DELETE FROM jobs WHERE id=? AND employer_id=?').bind(id,user.id).run();
       return err('Could not promote the job; posting was not saved',500);
