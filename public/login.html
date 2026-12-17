@@ -1688,6 +1688,14 @@
       background:#176B67!important;color:#FFFFFF!important;border-color:#176B67!important;
     }
 
+    .app .commercial-badge.recommended {
+      display:inline-flex;vertical-align:middle;align-items:center;
+      margin-left:6px;padding:4px 8px;white-space:nowrap;
+      border:1px solid #4176A9!important;border-radius:6px!important;
+      background:#285B90!important;color:#FFFFFF!important;
+      font-size:10px;font-weight:800;letter-spacing:.01em;
+    }
+
     /* v25.39 — single current stage, quick offer, expandable applicant information. */
     .app .employer-applications .applicant-compact-card{padding:12px 13px;margin-bottom:9px;border-radius:10px!important}
     .app .employer-applications .applicant-compact-head{gap:9px;justify-content:flex-start;align-items:center;min-width:0}
@@ -4873,6 +4881,11 @@ function renderEmployerAnalytics(){
 }
 
 
+function commercialPlanBadge(code){
+  if(code==='gold') return ' <span class="commercial-badge recommended">Recommended</span>';
+  if(code==='ultra') return ' <span class="commercial-badge best-value">Best Value</span>';
+  return '';
+}
 function commercialPrice(plan){
   if(!plan) return 'Not priced';
   return plan.priceMode==='fixed' && Number.isInteger(Number(plan.monthlyPriceCents)) && Number(plan.monthlyPriceCents)>0
@@ -5032,8 +5045,8 @@ function renderCommercialPlan(){
         <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
           <div>
             <span class="commercial-badge">${a.status==='trial'?'Trial':cap(a.status||'active')}</span>
-            <h2 style="margin:8px 0 2px">${safeText(a.planName || cap(a.planCode || 'free'))}${a.planCode==='ultra' ? ' <span class="commercial-badge best-value">Best Value</span>' : ''}</h2>
-            <div class="plan-price">${a.source==='promo' ? '€0 · Free access' : a.source==='admin_subscription' ? 'Complimentary upgrade' : commercialPrice(a)}</div>
+            <h2 style="margin:8px 0 2px">${safeText(a.planName || cap(a.planCode || 'free'))}${commercialPlanBadge(a.planCode)}</h2>
+            <div class="plan-price">${a.source==='promo' ? '€0 · Free access' : a.source==='admin_subscription' ? 'Complimentary upgrade' : a.source==='stripe' ? 'See Manage subscription for your billing price' : commercialPrice(a)}</div>
             
           </div>
           <div class="small" style="text-align:right">${commercialEndLabel(a.accessEndsAt)}</div>
@@ -5046,10 +5059,11 @@ function renderCommercialPlan(){
       ${pending ? `<div class="notice"><strong>Access request pending:</strong> ${pending.requestedPlanName}. Deas Jobs admin will review it.</div>` : ''}
       ${a.source==='promo' ? `<div class="notice">Your free access ends automatically. No payment will be taken.</div>` : ''}
       <div class="title-row"><h2>Compare plans</h2><span>Per month</span></div>
+      <p class="billing-note">Prices shown are for new subscriptions. Existing Stripe subscriptions keep their agreed billing price.</p>
       <div class="plan-grid plan-choice-list">
         ${(c.plans || []).filter(p=>p.isPublic || p.code===a.planCode).map(plan=>`
           <div class="plan-card ${plan.code===a.planCode?'current':''}">
-            <strong>${safeText(plan.name)}</strong>${plan.code==='ultra' ? ' <span class="commercial-badge best-value">Best Value</span>' : ''}
+            <strong>${safeText(plan.name)}</strong>${commercialPlanBadge(plan.code)}
             <div class="plan-price" style="font-size:19px;margin:6px 0">${commercialPrice(plan)}</div>
             
             <div class="chips"><span class="chip">${plan.activeJobLimit < 0 ? 'Unlimited' : plan.activeJobLimit} total jobs</span><span class="chip">${plan.featuredJobLimit < 0 ? 'Unlimited promoted jobs' : `Up to ${plan.featuredJobLimit} promoted (included)`}</span>${['gold','platinum','diamond','ultra'].includes(plan.code)?'<span class="chip">Enhanced business profile</span>':''}</div>
@@ -5235,7 +5249,7 @@ function renderAdminCommercial(){
 
       <div class="title-row"><h2>Plans</h2><span>Admin configurable</span></div>
       <div class="plan-grid">
-        ${(c.plans||[]).filter(p=>p.isPublic).map(p=>`<div class="plan-card"><strong>${safeText(p.name)}</strong>${p.code==='ultra' ? ' <span class="commercial-badge best-value">Best Value</span>' : ''}<div class="plan-price" style="font-size:18px">${commercialPrice(p)}</div><div class="small">${p.description||''}</div><div class="chips"><span class="chip">${p.activeJobLimit < 0 ? 'Unlimited' : p.activeJobLimit} total jobs</span><span class="chip">${p.featuredJobLimit<0?'Unlimited promoted jobs':`Up to ${p.featuredJobLimit} promoted (included)`}</span><span class="chip">${p.isPublic?'Public request':'Admin only'}</span></div><button class="btn btn-outline btn-block" style="color:var(--ink);border-color:var(--line-light)" onclick="openPlanEditor('${p.code}')">Edit plan</button></div>`).join('')}
+        ${(c.plans||[]).filter(p=>p.isPublic).map(p=>`<div class="plan-card"><strong>${safeText(p.name)}</strong>${commercialPlanBadge(p.code)}<div class="plan-price" style="font-size:18px">${commercialPrice(p)}</div><div class="small">${p.description||''}</div><div class="chips"><span class="chip">${p.activeJobLimit < 0 ? 'Unlimited' : p.activeJobLimit} total jobs</span><span class="chip">${p.featuredJobLimit<0?'Unlimited promoted jobs':`Up to ${p.featuredJobLimit} promoted (included)`}</span><span class="chip">${p.isPublic?'Public request':'Admin only'}</span></div><button class="btn btn-outline btn-block" style="color:var(--ink);border-color:var(--line-light)" onclick="openPlanEditor('${p.code}')">Edit plan</button></div>`).join('')}
       </div>
 
       <div class="title-row"><h2>Upgrade requests</h2><span>${(c.requests||[]).filter(r=>r.status==='pending').length} pending</span></div>
